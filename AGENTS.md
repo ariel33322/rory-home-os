@@ -23,6 +23,8 @@ Para un recorrido con capturas reales de la pantalla del Echo y del panel web, c
 
 ## Problemas observados y cómo distinguirlos
 
+Resumen rápido. El historial completo, con causas, archivos y pruebas descartadas, está en [docs/PROBLEMAS.md](docs/PROBLEMAS.md): léelo antes de instalar o corregir algo.
+
 | Síntoma | Qué aprendimos / qué revisar |
 |---|---|
 | Video a cámara lenta | El audio iba a media velocidad y arrastraba al video. Al corregir el ritmo de audio se observaron unos 30 cuadros/s en el Echo. Comprueba primero duración y sonido; no fue necesario cambiar el núcleo. |

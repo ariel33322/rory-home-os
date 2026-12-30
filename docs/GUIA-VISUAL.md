@@ -2,7 +2,7 @@
 
 Recorrido visual en 13 láminas por la pantalla del **Echo Show 5 (2.ª gen., Cronos)** y su **Panel Web local**. Todas las capturas se generaron a partir del código de la versión **0.3.4** con datos de ejemplo (ciudad, red, dirección IP y dispositivos ficticios; sin cuentas, claves ni información personal).
 
-> Antes de instalar o actualizar un equipo físico, revisa [AGENTS.md](../AGENTS.md) y el [README](../README.md).
+> Antes de instalar o actualizar un equipo físico, revisa [AGENTS.md](../AGENTS.md), el [README](../README.md) y los [problemas conocidos](PROBLEMAS.md).
 
 ## Índice
 

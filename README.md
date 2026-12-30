@@ -3,6 +3,7 @@
 Sistema propio para el Echo Show 5 de 2.ª generación (Cronos), con la asistente de voz «Armidel».
 
 **Antes de instalar:** [funciones de la 0.3.4, preparación y solución de problemas para personas y asistentes de IA](AGENTS.md).
+**Problemas y soluciones:** [qué falló, por qué, cómo se corrigió y qué puede fallar](docs/PROBLEMAS.md).
 **Guía visual de uso:** [13 láminas con capturas reales del Echo y del panel web](docs/GUIA-VISUAL.md).
 Proyecto comunitario experimental, no oficial. Compilar no modifica el Echo.
 
@@ -53,3 +54,6 @@ En el Echo, la clave de la IA se escribe en su panel web y se queda en el aparat
 
 El código propio se publica bajo la [licencia MIT](LICENSE). No se cambia la licencia de recursos, grabaciones ni componentes de terceros: ver `rory-distro/licencias`,
 `rory-distro/origen/assets/licenses` y `rory-distro/voz/local/pico/NOTICE`. ZXing (`RoryAIBridge/android/libs`) usa Apache 2.0.
+
+**Excepción importante:** el modelo que reconoce «Armidel» se entrenó con datos no comerciales y no está bajo MIT.
+Es para uso personal: [detalles](rory-distro/licencias/armidel-modelo.md).
