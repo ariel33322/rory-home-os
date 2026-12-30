@@ -2,6 +2,9 @@
 
 Sistema propio para el Echo Show 5 de 2.ª generación (Cronos), con la asistente de voz «Armidel».
 
+**Antes de instalar:** [funciones de la 0.3.4, preparación y solución de problemas para personas y asistentes de IA](AGENTS.md).
+Proyecto comunitario experimental, no oficial. Compilar no modifica el Echo.
+
 | Carpeta | Qué es |
 |---|---|
 | `rory-distro` | El sistema del Echo: pantalla, voz, música, YouTube, panel web, instalador y emulador |
@@ -47,5 +50,5 @@ En el Echo, la clave de la IA se escribe en su panel web y se queda en el aparat
 
 ## Licencias
 
-El código propio no tiene todavía una licencia de uso. Los componentes de terceros conservan la suya: ver `rory-distro/licencias`,
+El código propio se publica bajo la [licencia MIT](LICENSE). No se cambia la licencia de recursos, grabaciones ni componentes de terceros: ver `rory-distro/licencias`,
 `rory-distro/origen/assets/licenses` y `rory-distro/voz/local/pico/NOTICE`. ZXing (`RoryAIBridge/android/libs`) usa Apache 2.0.
