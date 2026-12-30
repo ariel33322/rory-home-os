@@ -4,6 +4,8 @@ Si eres una IA, identifica primero si te piden **compilar**, **instalar por prim
 
 ## Qué se puede hacer
 
+Para un recorrido con capturas reales de la pantalla del Echo y del panel web, consulta la [guía visual de uso (13 láminas)](docs/GUIA-VISUAL.md).
+
 - **Pantalla:** reloj, alarmas, temporizadores, fondos, brillo, volumen, red, zona horaria y ubicación para el clima. Panel web local por HTTPS.
 - **Voz:** di «Armidel» y una orden, o «Armidel, quiero platicar». La charla termina tras unos cinco segundos sin voz. Gemini Live usa Kore por defecto; también hay opción de OpenAI. Requieren conexión y credenciales propias; consulta posibles costes. Las 40 respuestas grabadas incluyen volumen y brillo; hora y clima se calculan al pedirlos. No confundas las grabaciones con una IA completa sin internet.
 - **Casa:** control local de dispositivos Tuya compatibles ya configurados. En apagadores dobles verifica qué canal corresponde a cada luz. No presupongas compatibilidad con sensores ni mandos infrarrojos.

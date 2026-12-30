@@ -3,6 +3,7 @@
 Sistema propio para el Echo Show 5 de 2.ª generación (Cronos), con la asistente de voz «Armidel».
 
 **Antes de instalar:** [funciones de la 0.3.4, preparación y solución de problemas para personas y asistentes de IA](AGENTS.md).
+**Guía visual de uso:** [13 láminas con capturas reales del Echo y del panel web](docs/GUIA-VISUAL.md).
 Proyecto comunitario experimental, no oficial. Compilar no modifica el Echo.
 
 | Carpeta | Qué es |
