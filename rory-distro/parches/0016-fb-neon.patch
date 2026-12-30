@@ -1,0 +1,57 @@
+--- device/fb.c
++++ device/fb.c
+@@ -57,22 +57,52 @@
+     return 0;
+ bad: fb_close(); return -1;
+ }
++#ifdef __ARM_NEON
++#include <arm_neon.h>
++static inline uint32x4_t conv4(uint32x4_t v, int swap) {
++    if (!swap) return vorrq_u32(v, vdupq_n_u32(0xff000000u));
++    uint32x4_t g = vandq_u32(v, vdupq_n_u32(0x0000ff00u));
++    uint32x4_t r = vshrq_n_u32(vandq_u32(v, vdupq_n_u32(0x00ff0000u)), 16);
++    uint32x4_t b = vshlq_n_u32(vandq_u32(v, vdupq_n_u32(0x000000ffu)), 16);
++    return vorrq_u32(vorrq_u32(g, r), vorrq_u32(b, vdupq_n_u32(0xff000000u)));
++}
++#endif
+ static inline uint32_t conv(uint32_t c, int swap) { return 0xff000000 | (swap ? (c & 0xff00) | (c >> 16 & 255) | (c & 255) << 16 : c & 0xffffff); }
+ /* La memoria de la pantalla es lenta: cada fila se prepara en RAM y solo se escribe si cambió, de una vez. */
+ static void paint(int page, const uint32_t *px, int y0, int y1, int all) {
+     uint8_t *mem = F.mem + (size_t)F.line * F.ph * page; uint32_t *sh = F.shadow[page];
+     if (!F.turned) {
+         for (int y = y0; y < y1; y++) {
+-            uint32_t row[RORY_W]; for (int x = 0; x < RORY_W; x++) row[x] = conv(px[y * RORY_W + x], F.swap);
++            uint32_t row[RORY_W]; const uint32_t *s = px + (size_t)y * RORY_W; int x = 0;
++#ifdef __ARM_NEON
++            for (; x + 4 <= RORY_W; x += 4) vst1q_u32(row + x, conv4(vld1q_u32(s + x), F.swap));
++#endif
++            for (; x < RORY_W; x++) row[x] = conv(s[x], F.swap);
+             if (all || memcmp(row, sh + y * RORY_W, sizeof row)) { memcpy(sh + y * RORY_W, row, sizeof row); memcpy(mem + y * F.line, row, sizeof row); }
+         }
+         return;
+     }
+     /* columna x de la imagen = fila x del panel; fila y = columna 479-y. Se giran 8 columnas a la vez por la caché. */
+     int n = y1 - y0, off = RORY_H - y1;
+     for (int x = 0; x < RORY_W; x += BAND) {
+         uint32_t t[BAND][RORY_H];
+-        for (int i = 0; i < n; i++) { const uint32_t *s = px + (size_t)(y1 - 1 - i) * RORY_W + x; for (int k = 0; k < BAND; k++) t[k][i] = conv(s[k], F.swap); }
++        int i = 0;
++#ifdef __ARM_NEON
++        for (; i + 4 <= n; i += 4) {
++            const uint32_t *s0 = px + (size_t)(y1 - 1 - i) * RORY_W + x;
++            const uint32_t *s1 = s0 - RORY_W, *s2 = s1 - RORY_W, *s3 = s2 - RORY_W;
++            for (int k = 0; k < BAND; k += 4) {
++                uint32x4_t r0 = conv4(vld1q_u32(s0 + k), F.swap), r1 = conv4(vld1q_u32(s1 + k), F.swap);
++                uint32x4_t r2 = conv4(vld1q_u32(s2 + k), F.swap), r3 = conv4(vld1q_u32(s3 + k), F.swap);
++                uint32x4x2_t a = vtrnq_u32(r0, r1), b = vtrnq_u32(r2, r3);
++                vst1q_u32(t[k + 0] + i, vcombine_u32(vget_low_u32(a.val[0]), vget_low_u32(b.val[0])));
++                vst1q_u32(t[k + 1] + i, vcombine_u32(vget_low_u32(a.val[1]), vget_low_u32(b.val[1])));
++                vst1q_u32(t[k + 2] + i, vcombine_u32(vget_high_u32(a.val[0]), vget_high_u32(b.val[0])));
++                vst1q_u32(t[k + 3] + i, vcombine_u32(vget_high_u32(a.val[1]), vget_high_u32(b.val[1])));
++            }
++        }
++#endif
++        for (; i < n; i++) { const uint32_t *s = px + (size_t)(y1 - 1 - i) * RORY_W + x; for (int k = 0; k < BAND; k++) t[k][i] = conv(s[k], F.swap); }
+         for (int k = 0; k < BAND; k++) {
+             uint32_t *q = sh + (size_t)(x + k) * RORY_H + off;
+             if (all || memcmp(t[k], q, n * 4)) { memcpy(q, t[k], n * 4); memcpy(mem + (size_t)(x + k) * F.line + off * 4, t[k], n * 4); }

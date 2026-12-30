@@ -1,0 +1,122 @@
+#!/usr/bin/python3 -IS
+"""Hook informativo: rory-agente-evento claude|codex|gemini|antigravity
+
+Lee el suceso por la entrada, quita textos, órdenes y respuestas, y lo entrega al gateway. Nunca escribe en la
+salida ni devuelve error: no puede aprobar, negar ni detener nada, y si el gateway está apagado no estorba.
+"""
+import hashlib, json, os, socket, sys, time
+
+TIPOS = {'SessionStart': 'inicio', 'UserPromptSubmit': 'turno', 'PermissionRequest': 'permiso', 'PostToolUse': 'herramienta_fin', 'PostToolUseFailure': 'herramienta_fin',
+         'Stop': 'fin', 'StopFailure': 'fallo', 'Interrupt': 'interrupcion', 'SessionEnd': 'cierre',
+         'BeforeAgent': 'turno', 'AfterTool': 'herramienta_fin', 'AfterAgent': 'fin'}
+# Claude Code: tipos de Notification documentados (code.claude.com/docs/en/hooks). Los demás (idle_prompt, agent_completed, auth_*…) no avisan de nada.
+PIDE_RESPUESTA = ('elicitation_dialog', 'elicitation_url_dialog', 'agent_needs_input')
+PREGUNTAS = ('AskUserQuestion', 'ask_question')          # herramienta con la que el agente pregunta (Claude Code, Antigravity)
+LIMITES = ('rate_limit', 'billing_error')
+CUOTA = ('quota', 'rate limit', 'rate_limit', 'resource_exhausted', 'resource exhausted', '429', 'too many requests')
+
+
+def huella(*p): return hashlib.sha256(json.dumps(p, sort_keys=True).encode()).hexdigest()[:16]
+
+
+def antigravity(d):
+    """Antigravity (CLI, app e IDE comparten hooks.json; antigravity.google/docs/hooks): SessionStart, PreToolUse, PostToolUse, PreInvocation,
+    PostInvocation y Stop, con campos camelCase. No hay suceso de permiso ni de cuota: no se inventan."""
+    h, ses = d.get('hookEventName') or d.get('hook_event_name'), d.get('conversationId')
+    if not isinstance(ses, str) or not ses:
+        return None
+    raiz = d.get('rootConversationId')
+    sub = isinstance(raiz, str) and raiz and raiz != ses                 # subagente: no empieza ni termina la conversación
+    wp = d.get('workspacePaths') if isinstance(d.get('workspacePaths'), list) else []
+    e = {'agente': 'antigravity', 't': time.time(), 'sesion': hashlib.sha256(f'antigravity:{ses}'.encode()).hexdigest()[:16],
+         'proyecto': os.path.basename(str((wp[0] if wp else '') or d.get('cwd') or '').rstrip('/'))}
+    tc = d.get('toolCall') if isinstance(d.get('toolCall'), dict) else {}
+    if h == 'SessionStart':
+        return None if sub else dict(e, tipo='inicio')
+    if h == 'PreInvocation':                                              # la primera invocación de una ejecución: empieza a trabajar
+        return dict(e, tipo='turno') if not sub and d.get('invocationNum') == 0 else None
+    if h == 'PreToolUse':
+        return dict(e, tipo='pregunta', llamada=huella(ses, tc.get('id'))) if tc.get('name') in PREGUNTAS else None
+    if h == 'PostToolUse':
+        return dict(e, tipo='herramienta_fin', herramienta=str(tc.get('name') or ''), llamada=huella(ses, tc.get('id'))) if tc.get('name') else None
+    if h == 'Stop' and not sub:
+        r, err = d.get('terminationReason'), str(d.get('error') or '').lower()
+        if r == 'USER_CANCELED':
+            return dict(e, tipo='interrupcion', motivo='user')            # lo hizo la persona: sin aviso
+        if r == 'ERROR':                                                   # solo la clase de error viaja, nunca su texto
+            return dict(e, tipo='limite', detalle='cuota') if any(k in err for k in CUOTA) else dict(e, tipo='fallo', detalle='error')
+        if r == 'MAX_TOKEN_BUDGET_EXCEEDED':                               # presupuesto de esta ejecución, no la cuota de la cuenta
+            return dict(e, tipo='fallo', detalle='presupuesto de la ejecución agotado')
+        if r in ('MAX_INVOCATIONS', 'MAX_FORCED_INVOCATIONS'):
+            return dict(e, tipo='fallo', detalle='límite de pasos de la ejecución')
+        if d.get('fullyIdle') is not True or d.get('continuationActive') is True:
+            return dict(e, tipo='turno')                                   # contestó, pero sigue trabajando
+        return dict(e, tipo='fin', pregunta=False)                        # Antigravity no da el último mensaje: no se supone pregunta
+    return None
+
+
+def convertir(agente, d):
+    if agente == 'antigravity':
+        return antigravity(d)
+    h, tipo = d.get('hook_event_name'), TIPOS.get(d.get('hook_event_name'))
+    sesion = d.get('session_id')
+    nt = d.get('notification_type')
+    if h == 'Notification' and nt in ('ToolPermission', 'permission_prompt'):    # ToolPermission: Gemini CLI; permission_prompt: Claude Code
+        tipo = 'permiso'
+    elif h == 'Notification' and nt in PIDE_RESPUESTA:
+        tipo = 'pregunta'
+    if h in ('PermissionRequest', 'PreToolUse') and d.get('tool_name') in PREGUNTAS:
+        tipo = 'pregunta'                    # una pregunta con opciones no es una autorización
+    elif h == 'PreToolUse':
+        tipo = None
+    if h in ('TaskCreated', 'TaskCompleted'):
+        tipo = 'progreso'
+    if h == 'Interrupt' and d.get('source') in ('system', 'session'):
+        tipo = 'interrumpida'                # la persona que pulsa Esc no necesita que se le avise de ello
+    if not tipo or not isinstance(sesion, str) or not sesion:
+        return None
+    if tipo == 'fin' and d.get('background_tasks'):
+        tipo = 'turno'                       # contestó, pero deja trabajo en marcha: aún no terminó
+    if tipo == 'fallo' and d.get('error') in LIMITES:
+        tipo = 'limite'
+    if tipo in ('inicio', 'turno', 'fin', 'interrupcion', 'interrumpida', 'pregunta', 'progreso') and d.get('agent_id'):
+        return None                          # un subagente no termina, no pregunta ni reinicia la sesión
+    e = {'agente': agente, 'tipo': tipo, 't': time.time(), 'sesion': hashlib.sha256(f'{agente}:{sesion}'.encode()).hexdigest()[:16],
+         'proyecto': os.path.basename(str(d.get('cwd') or ''))}
+    if tipo in ('permiso', 'herramienta_fin') and d.get('tool_name'):
+        e['herramienta'] = str(d['tool_name'])
+        # Huella para reconocer la misma llamada sin enviar su contenido.
+        e['llamada'] = hashlib.sha256(json.dumps([sesion, d['tool_name'], d.get('tool_input')], sort_keys=True).encode()).hexdigest()[:16]
+    if tipo == 'pregunta' and d.get('tool_name'):
+        e['llamada'] = hashlib.sha256(json.dumps([sesion, d['tool_name'], d.get('tool_input')], sort_keys=True).encode()).hexdigest()[:16]
+    if tipo == 'progreso':                   # solo cuentas: ni el título ni la descripción de la tarea
+        e['tarea'] = huella(sesion, d.get('task_id'))
+        e['hecha'] = h == 'TaskCompleted'
+    if tipo == 'fin':
+        # Solo viaja el sí o no, nunca el texto.
+        e['pregunta'] = str(d.get('last_assistant_message') or '').rstrip(' \n\t*_`)"»”').endswith('?')
+    if tipo in ('fallo', 'limite'):
+        e['detalle'] = str(d.get('error') or '')
+    if tipo in ('interrupcion', 'interrumpida'):
+        e['motivo'] = str(d.get('reason') or '')
+    return e
+
+
+def main():
+    d = json.loads(sys.stdin.buffer.read(16 << 20))
+    e = convertir(sys.argv[1], d)
+    if e:
+        raiz = os.environ.get('RORY_GATEWAY_RAIZ')
+        ruta = raiz + '/ejecucion/api.sock' if raiz else os.environ['XDG_RUNTIME_DIR'] + '/rory-ai-gateway/api.sock'
+        with socket.socket(socket.AF_UNIX) as s:
+            s.settimeout(.5)
+            s.connect(ruta)
+            s.sendall(json.dumps({'op': 'evento', 'evento': e}).encode() + b'\n')
+            s.recv(256)
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except Exception:
+        pass

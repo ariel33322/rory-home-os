@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1000" height="126" viewBox="0 0 1000 126">
+  <defs>
+    <linearGradient id="red" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#e11f3b"/><stop offset=".55" stop-color="#b6162f"/><stop offset="1" stop-color="#7a1025"/>
+    </linearGradient>
+    <linearGradient id="fade">
+      <stop stop-color="#480d1d" stop-opacity=".2"/><stop offset=".5" stop-color="#b7162e"/><stop offset="1" stop-color="#d31c38"/>
+    </linearGradient>
+    <path id="leaf" d="M0 0C-11-7-16-20-9-28c2 6 9 6 8 13 5-5 9-6 10-13C18-19 11-6 0 0Z" fill="url(#red)" stroke="#4c0b20" stroke-width=".7"/>
+    <g id="sprig">
+      <path d="M0 0C8-9 18-16 31-18" fill="none" stroke="#c31a32" stroke-width="1.1"/>
+      <use xlink:href="#leaf" transform="translate(5 -5) rotate(-47) scale(.35)"/>
+      <use xlink:href="#leaf" transform="translate(12 -11) rotate(24) scale(.4)"/>
+      <use xlink:href="#leaf" transform="translate(20 -15) rotate(-39) scale(.32)"/>
+      <use xlink:href="#leaf" transform="translate(29 -18) rotate(35) scale(.25)"/>
+    </g>
+    <g id="wing">
+      <path d="M4 39C55 13 94 43 122 68c18 16 54 27 74 9 21-19 17-49-6-56-20-7-34 7-29 22 4 10 19 10 18-2-1-6-7-8-11-3" fill="none" stroke="url(#fade)" stroke-width="6"/>
+      <path d="M7 39c52-21 77 2 108 30 23 20 54 35 79 17 24-18 23-53-1-63-14-6-27-1-31 8" fill="none" stroke="#4a0c20" stroke-width="1.5"/>
+      <path d="M117 67C168 17 207 15 238 48c23 24 50 38 82 37 32-2 46-23 39-46-7-24-38-37-61-27-23 10-30 35-15 51 11 13 30 9 33-4 2-10-8-17-15-11-4 4-2 10 3 10" fill="none" stroke="url(#red)" stroke-width="8"/>
+      <path d="M123 65c43-38 79-41 108-17 26 22 52 40 88 39 36-1 53-25 45-52-7-25-36-39-61-30" fill="none" stroke="#530b20" stroke-width="1.1"/>
+      <path d="M330 30c20-17 45-25 70-22 32 4 47 20 66 36m-98 4c27 18 49 16 69-5 14-13 24-13 41-5" fill="none" stroke="#8e1128" stroke-width="2"/>
+      <path d="M51 35c51-14 92 11 151 15 50 3 83-14 123-5 60 13 93 21 153-2" fill="none" stroke="#b91931" stroke-width="1.3"/>
+      <path d="M183 22c22-2 29 10 24 21m101-30c-19 6-26 17-20 25m52-19c9 10 9 21 3 30" fill="none" stroke="#fc314a" stroke-opacity=".45" stroke-width=".9"/>
+      <use xlink:href="#sprig" transform="translate(13 34) rotate(14) scale(.9)"/>
+      <use xlink:href="#sprig" transform="translate(48 36) rotate(44)"/>
+      <use xlink:href="#sprig" transform="translate(89 52) rotate(38) scale(.9)"/>
+      <use xlink:href="#sprig" transform="translate(124 64) rotate(-3)"/>
+      <use xlink:href="#sprig" transform="translate(148 78) rotate(151) scale(.8)"/>
+      <use xlink:href="#sprig" transform="translate(204 39) rotate(-41)"/>
+      <use xlink:href="#sprig" transform="translate(225 39) rotate(34)"/>
+      <use xlink:href="#sprig" transform="translate(260 67) rotate(9) scale(.8)"/>
+      <use xlink:href="#sprig" transform="translate(280 31) rotate(167) scale(.8)"/>
+      <use xlink:href="#sprig" transform="translate(329 11) rotate(13) scale(.85)"/>
+      <use xlink:href="#sprig" transform="translate(353 49) rotate(-32)"/>
+      <use xlink:href="#sprig" transform="translate(380 28) rotate(-9)"/>
+      <use xlink:href="#sprig" transform="translate(406 15) rotate(42)"/>
+      <use xlink:href="#sprig" transform="translate(430 47) rotate(-56)"/>
+      <use xlink:href="#sprig" transform="translate(456 39) rotate(140) scale(.9)"/>
+    </g>
+  </defs>
+  <use xlink:href="#wing" transform="translate(0 8)"/>
+  <use xlink:href="#wing" transform="translate(1000 8) scale(-1 1)"/>
+  <g fill="url(#red)" stroke="#520c21" stroke-width="1">
+    <path d="M500 0c-3 10-14 9-16 17 6-2 10 1 11 6-6-4-18-9-22-2 11-2 12 7 12 12-9-8-19-8-22 1 9-1 12 7 9 12-6-8-13-10-18-3 9 1 11 9 7 15 9-1 14-6 14-12 1 12 9 16 15 12-8-5-11-12-7-17 4 11 12 13 17 17 5-4 13-6 17-17 4 5 1 12-7 17 6 4 14 0 15-12 0 6 5 11 14 12-4-6-2-14 7-15-5-7-12-5-18 3-3-5 0-13 9-12-3-9-13-9-22-1 0-5 1-14 12-12-4-7-16-2-22 2 1-5 5-8 11-6-2-8-13-7-16-17Z"/>
+    <path d="M498 57c-15-11-31-1-26 10 4 10 18 6 15-1-1-4-7-3-7 0-5-5 3-9 8-4 8 6 7 17 2 24 9-2 10-9 10-14 0 5 1 12 10 14-5-7-6-18 2-24 5-5 13-1 8 4 0-3-6-4-7 0-3 7 11 11 15 1 5-11-11-21-26-10Z"/>
+    <path d="M500 72c-12 8-11 19-6 24l6 29 6-29c5-5 6-16-6-24Z"/>
+    <path d="M494 112l6 13 6-13-6 4z"/>
+  </g>
+  <path d="M500 12v37m-8-18 8 6 8-6m-8 52v24" fill="none" stroke="#ff3e52" stroke-width="1" opacity=".6"/>
+</svg>

@@ -1,0 +1,3 @@
+#!/bin/sh
+# SOLO PARA LA INSTALACIÓN: abre la consola USB para que la Dell compruebe Rory y termine. No reinicia nada. Se borra de la ranura al terminar.
+sleep 5; exec /usr/libexec/rory/consola

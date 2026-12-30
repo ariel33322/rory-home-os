@@ -1,0 +1,11 @@
+--- device/fb.c
++++ device/fb.c
+@@ -34,7 +34,7 @@
+ int fb_open(const char *dev) {
+     fb_close();
+     struct fb_fix_screeninfo fx;
+-    if ((F.fd = open(dev, O_RDWR | O_CLOEXEC)) < 0) { fprintf(stderr, "pantalla: %s: %s\n", dev, strerror(errno)); return -1; }
++    if ((F.fd = !strncmp(dev, "fd:", 3) ? fcntl(atoi(dev + 3), F_DUPFD_CLOEXEC, 3) : open(dev, O_RDWR | O_CLOEXEC)) < 0) { fprintf(stderr, "pantalla: %s: %s\n", dev, strerror(errno)); return -1; }
+     if (fb_ioctl(F.fd, FBIOGET_VSCREENINFO, &F.v) || fb_ioctl(F.fd, FBIOGET_FSCREENINFO, &fx)) { fprintf(stderr, "pantalla: no responde: %s\n", strerror(errno)); goto bad; }
+     F.pw = F.v.xres; F.ph = F.v.yres; F.turned = F.pw == RORY_H && F.ph == RORY_W;
+     F.swap = F.v.red.offset == 0 && F.v.blue.offset == 16;

@@ -1,0 +1,50 @@
+#!/usr/bin/python3 -I
+"""Manda imágenes y audios al chat de Armidel. Solo deja copias en la carpeta de salida; el puente las comprueba y las envía al terminar el turno.
+captura pantalla | ventana PROGRAMA | archivo RUTA... | con 'orden de bash que deja imágenes en /tmp/capturas'"""
+import json, os, shutil, subprocess, sys, tempfile, time, unicodedata
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1])); sys.dont_write_bytecode = True
+import native
+def fin(t, mal=False): print(t); sys.exit(1 if mal else 0)
+def corre(*a): return subprocess.run(a, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=15)
+def ve(que): return json.loads(corre('hyprctl', que, '-j').stdout or '[]')
+llano = lambda t: ''.join(c for c in unicodedata.normalize('NFD', t.lower()) if not unicodedata.combining(c))
+
+def manda(rutas):
+    """Copia imágenes y audios hasta llenar el cupo."""
+    hay = len(list(SALIDA.iterdir())); bien = []; mal = []
+    for r in rutas:
+        r = Path(r)
+        if not r.is_file() or not 0 < r.stat().st_size <= native.media_limit(r.suffix.lower()): mal.append(r.name + ': imagen (20 MB) o audio (100 MB) no válido'); continue
+        if hay + len(bien) >= native.SHOTS: mal.append(f'{r.name}: el máximo es {native.SHOTS} por turno'); continue
+        shutil.copyfile(r, SALIDA/f'{hay + len(bien):02d}-{r.name[-90:]}'); bien.append(r.name)
+    fin('\n'.join(['Se enviará al chat cuando termines: ' + ', '.join(bien)] * bool(bien) + mal) or 'No hay ningún archivo que mandar', not bien)
+
+def foto(nombre, *zona):
+    if any(not m.get('dpmsStatus', True) for m in ve('monitors')): fin('La pantalla está apagada: no se puede capturar', True)
+    if corre('pgrep', '-x', 'hyprlock').returncode == 0: fin('La pantalla está bloqueada: no se puede capturar', True)
+    with tempfile.TemporaryDirectory() as d:
+        r = Path(d)/f'{nombre} {time.strftime("%H-%M-%S")}.png'
+        try: x = corre('grim', *zona, str(r))
+        except subprocess.TimeoutExpired: fin('La pantalla no respondió', True)
+        if x.returncode: fin('No se pudo capturar: ' + x.stderr.strip()[:200], True)
+        manda([r])
+
+a = sys.argv[1:]; SALIDA = Path(os.environ.get('ARMIDEL_SALIDA') or '/nada')
+if not SALIDA.is_dir(): fin('Aquí no se pueden mandar archivos', True)
+if a == ['pantalla']: foto('Pantalla')
+if len(a) == 2 and a[0] == 'ventana':
+    n = llano(a[1]).strip(); cerca = [w for w in ve('clients') if w.get('mapped') and n and (n in llano(w['class']) or n in llano(w['title']))]
+    visibles = {i for m in ve('monitors') for i in (m['activeWorkspace']['id'], (m.get('specialWorkspace') or {}).get('id'))}
+    w = next((w for w in cerca if w['workspace']['id'] in visibles and not w.get('hidden')), None)
+    if not w: fin(f'«{a[1]}» está abierta, pero no a la vista' if cerca else f'No hay ninguna ventana de «{a[1]}»', True)
+    foto(w['class'].split('.')[-1] or 'Ventana', '-g', '{},{} {}x{}'.format(*w['at'], *w['size']))
+if len(a) > 1 and a[0] == 'archivo': manda([os.path.realpath(x) for x in a[1:]])
+if len(a) == 2 and a[0] == 'con':
+    with tempfile.TemporaryDirectory() as d:
+        r = subprocess.run(native.look(a[1], os.path.realpath(os.getcwd()), d), stdin=subprocess.DEVNULL, capture_output=True, text=True, errors='replace')
+        print((r.stdout + r.stderr)[-3000:].strip())
+        fotos = sorted(x for x in Path(d).rglob('*') if not x.is_symlink() and x.is_file() and native.media_limit(x.suffix.lower()))
+        if not fotos: fin(f'La orden no dejó imágenes ni audios en /tmp/capturas (código {r.returncode})', True)
+        manda(fotos)
+fin("Uso: captura pantalla | ventana PROGRAMA | archivo RUTA... | con 'orden'", True)

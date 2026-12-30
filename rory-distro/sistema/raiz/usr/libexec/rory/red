@@ -1,0 +1,80 @@
+#!/bin/sh
+# Wi-Fi, dirección y hora. init lo reinicia si termina. Sin red, Rory Home sigue funcionando: aquí nunca se reinicia el aparato.
+. /usr/libexec/rory/comun.sh
+W=${WIFI_INTERFAZ:-wlan0}; C=$D/red/wifi.conf; X=/run/rory/wpa
+ip4() { ip -4 addr show "$W" 2>/dev/null | sed -n 's/.*inet \([0-9.]*\).*/\1/p' | head -1; }
+unido() { wpa_cli -p $X -i "$W" status 2>/dev/null | grep -q '^wpa_state=COMPLETED'; }
+estado() { # público y sin datos privados: lo lee la pantalla de recuperación
+	s=$(cat /run/techo5/slot 2>/dev/null); e=$(cat "/store/slots/$s.state" 2>/dev/null)
+	{ echo "Ranura ${s:-?}: ${e:-sin dato}"; echo "Red: $1"; awk '/MemAvailable/{printf "Memoria libre: %d MB\n",$2/1024}' /proc/meminfo; } >/run/rory/.estado && mv /run/rory/.estado /run/rory/estado
+}
+para() { for p in wpa_supplicant udhcpc ntpd; do killall $p 2>/dev/null; done; }
+trap 'para; exit 0' TERM INT
+para; ip link set lo up
+(umask 077; : >>/run/rory/cortafuegos.err; : >>/run/rory/web.err; : >>/run/rory/wpa.log)
+if ! /usr/libexec/rory/cortafuegos 2>/run/rory/cortafuegos.err; then
+	di "cortafuegos incompleto: la red se queda apagada. $(tail -1 /run/rory/cortafuegos.err)"
+	estado "apagada, falló el cortafuegos"; ip link set "$W" down 2>/dev/null; while :; do sleep 60 & wait $!; estado "apagada, falló el cortafuegos"; done
+fi
+di "cortafuegos en marcha"; estado "conectando"
+pidof rory-web >/dev/null || /usr/sbin/rory-web 2>>/run/rory/web.err &
+
+if [ ! -s "$C" ]; then # de TECHO5, solo los bloques de red
+	for o in /data/techo5-linux/wpa_supplicant.conf; do
+		[ -f $o ] && grep -q '^network={' $o && (umask 077; { echo "ctrl_interface=$X"; sed -n '/^network={/,/^}/p' $o; } >"$C.nuevo") && mv "$C.nuevo" "$C" && sync && di "redes Wi-Fi traídas de TECHO5: $(grep -c '^network={' "$C")"
+	done
+fi
+if [ -n "$WIFI_MODULO" ] && [ -f "$WIFI_MODULO" ] && [ ! -e "/sys/class/net/$W" ]; then
+	f=/vendor/firmware/wifi.cfg # sin la interfaz p2p0, que nadie usa
+	if grep -Eq '^[[:space:]]*RegP2pIfAtProbe[[:space:]]+1' $f 2>/dev/null; then sed -E 's/^([[:space:]]*RegP2pIfAtProbe[[:space:]]+)1/\10/' $f >/run/rory/wifi.cfg && chmod 644 /run/rory/wifi.cfg && mount --bind /run/rory/wifi.cfg $f; fi
+	(umask 077; : >>/run/rory/insmod.err)
+	insmod "$WIFI_MODULO" 2>/run/rory/insmod.err || di "Wi-Fi: el controlador no cargó: $(cat /run/rory/insmod.err)"
+fi
+n=0; while [ ! -e "/sys/class/net/$W" ]; do n=$((n+1)); [ $n = 15 ] && { di "Wi-Fi: no hay $W"; estado "sin Wi-Fi"; }; sleep 2 & wait $!; done
+hay() { grep -q '^[[:space:]]*network={' "$C" 2>/dev/null; }
+[ -s "$C" ] || (umask 077; echo "ctrl_interface=$X" >"$C") # sin redes también arranca: así se pueden buscar en Ajustes › Redes Wi-Fi
+hay || { di "Wi-Fi: no hay ninguna red guardada"; estado "ninguna red guardada"; }
+n=0; until ip link set "$W" up 2>/dev/null; do n=$((n+1)); [ $n -ge 30 ] && { di "Wi-Fi: $W no se enciende"; exit 1; }; sleep 1 & wait $!; done
+
+ahora() { cut -d. -f1 /proc/uptime; }
+fase() { wpa_cli -p $X -i "$W" status 2>/dev/null | sed -n 's/^wpa_state=//p'; }
+enlace() { o=; read -r o 2>/dev/null <"/sys/class/net/$W/operstate"; } # sin abrir procesos
+# Si se pierde el Wi-Fi:
+#  · wpa_supplicant busca la red él solo, salvo que haya quedado desconectado del todo («DISCONNECTED» sin reintento). Para eso, «reconnect»
+#    a los 3 s y luego cada 6, 12, 24, 48 y 60 s: no hace nada si ya está buscando. La cuenta solo vuelve a empezar tras un minuto conectado.
+#  · Se empieza de nuevo a los dos minutos sin asociarse, y después cada 4, 8 y 10 minutos. Una vez asociado, nunca: la dirección la pide udhcpc.
+sin=; antes=; fue=; cayo=; paso=3; reinicio=120; desde=0; prox=0; base=0
+while :; do
+	for lg in /run/rory/wpa.log /run/rory/web.err; do [ "$(stat -c %s "$lg" 2>/dev/null || echo 0)" -gt 262144 ] && : >"$lg"; done
+	pidof wpa_supplicant >/dev/null || { mkdir -p -m 700 $X; wpa_supplicant -B -i "$W" -D nl80211 -c "$C" >>/run/rory/wpa.log 2>&1 || di "wpa_supplicant no arrancó: $(tail -1 /run/rory/wpa.log)"; }
+	if [ -e /run/rory/wifi.cambio ]; then # rory-wifi cambió de red: la dirección de antes no vale
+		killall udhcpc 2>/dev/null; sleep 1; ip -4 addr flush dev "$W" 2>/dev/null; antes=; cayo=; rm -f /run/rory/wifi.cambio
+	fi
+	if ! hay; then estado "ninguna red guardada"; antes=; sin=; cayo=; sleep 3 & wait $!; continue; fi
+	pidof udhcpc >/dev/null || udhcpc -i "$W" -b -R -t 5 -T 3 -A 10 -x hostname:rory-home -s /usr/libexec/rory/udhcpc >/dev/null 2>&1
+	a=$(ip4); f=$(fase); ya=$(ahora)
+	if [ -n "$a" ] && [ "$f" = COMPLETED ]; then
+		[ -n "$cayo" ] && { cayo=; killall -USR1 udhcpc 2>/dev/null; } # de vuelta con la dirección de antes: se renueva, por si el router cambió
+		[ "$fue" = COMPLETED ] && [ -z "$sin" ] || desde=$ya
+		sin=; [ $((ya - desde)) -ge 60 ] && { paso=3; reinicio=120; }
+		[ "$a" = "$antes" ] || { di "Wi-Fi: con dirección"; antes=$a; }; estado "$a"
+		pidof ntpd >/dev/null || { set --; for h in ${HORA}; do set -- "$@" -p "$h"; done; ntpd -N -S /usr/libexec/rory/hora "$@"; }
+		enlace; era=$o; i=0; while [ $i -lt 10 ]; do sleep 3 & wait $!; enlace; [ "$o" = "$era" ] && [ ! -e /run/rory/wifi.cambio ] || break; i=$((i+1)); done
+		t=0
+	else
+		[ -n "$sin" ] || { sin=$ya; base=$ya; prox=$((ya + paso)); [ -n "$antes" ] && { cayo=1; di "Wi-Fi: se perdió la conexión"; }; }
+		antes=; estado "sin conexión"
+		if [ "$f" = COMPLETED ]; then
+			[ "$fue" != COMPLETED ] && killall -USR1 udhcpc 2>/dev/null # recién asociado: la dirección, ya
+			base=$ya
+		elif pidof rory-wifi >/dev/null; then base=$ya # la persona está eligiendo red: aquí no se reinicia nada
+		elif [ $((ya - base)) -ge $reinicio ]; then
+			di "Wi-Fi: $((ya - base)) s sin asociarse; se empieza de nuevo"; para; base=$ya; reinicio=$((reinicio * 2)); [ $reinicio -gt 600 ] && reinicio=600; f=; sleep 1
+		elif [ $ya -ge $prox ]; then
+			wpa_cli -p $X -i "$W" reconnect >/dev/null 2>&1; paso=$((paso * 2)); [ $paso -gt 60 ] && paso=60; prox=$((ya + paso))
+		fi
+		t=3; [ $((ya - sin)) -ge 180 ] && t=10 # corte largo: se mira con más calma
+	fi
+	fue=$f
+	[ $t = 0 ] || { sleep $t & wait $!; }
+done

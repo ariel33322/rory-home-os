@@ -1,0 +1,1256 @@
+[
+ {
+  "archivo": "aarch64-linux-lts-6.18.69-r0.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/aarch64/linux-lts-6.18.69-r0.apk",
+  "sha256": "994127c5ae514dc7ebc3c816f116ff116035f76b0de3478512a19c88c6a1fc0a",
+  "nombre": "linux-lts",
+  "version": "6.18.69-r0",
+  "arquitectura": "aarch64",
+  "rama": "v3.24",
+  "grupos": [
+   "nucleo64"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "GPL-2.0-only"
+ },
+ {
+  "archivo": "armv7-linux-lts-6.12.123-r0.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.22/main/armv7/linux-lts-6.12.123-r0.apk",
+  "sha256": "163df39a43073bc53ec6e1eeda0e4a752c2886d6238c0414a092bd993c3f1cf7",
+  "nombre": "linux-lts",
+  "version": "6.12.123-r0",
+  "arquitectura": "armv7",
+  "rama": "v3.22",
+  "grupos": [
+   "nucleo32"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "GPL-2.0-only"
+ },
+ {
+  "archivo": "armv7-busybox-1.37.0-r35.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/busybox-1.37.0-r35.apk",
+  "sha256": "aec017c3be5989027b8bb9db18f16f55dbdaa0d9cffd87833ff31c9ba28aebe3",
+  "nombre": "busybox",
+  "version": "1.37.0-r35",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "GPL-2.0-only"
+ },
+ {
+  "archivo": "armv7-busybox-static-1.37.0-r35.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/busybox-static-1.37.0-r35.apk",
+  "sha256": "4dc8069fbd4319961050416405ff6a549b5bd24680dfa036fa5c97a15f645ee6",
+  "nombre": "busybox-static",
+  "version": "1.37.0-r35",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "emulador"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "GPL-2.0-only"
+ },
+ {
+  "archivo": "armv7-bzip2-static-1.0.8-r6.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/bzip2-static-1.0.8-r6.apk",
+  "sha256": "d4c4a463a5ed0015b424b5330a1a3b6757a97aa650d925ec763a25b7bb839a18",
+  "nombre": "bzip2-static",
+  "version": "1.0.8-r6",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "compilar"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "bzip2-1.0.6"
+ },
+ {
+  "archivo": "armv7-e2fsprogs-1.47.4-r0.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/e2fsprogs-1.47.4-r0.apk",
+  "sha256": "8e1e53b75fb2446aad37cfa3c1bc6c660df33a54e52f779f3d8ef1797e1b30c0",
+  "nombre": "e2fsprogs",
+  "version": "1.47.4-r0",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "GPL-2.0-or-later AND LGPL-2.0-or-later AND BSD-3-Clause AND MIT"
+ },
+ {
+  "archivo": "armv7-e2fsprogs-libs-1.47.4-r0.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/e2fsprogs-libs-1.47.4-r0.apk",
+  "sha256": "f010f72c1b83c3ab7abaed0dd4a195c44049a75dfe1cc42c1dec4e8748b7852d",
+  "nombre": "e2fsprogs-libs",
+  "version": "1.47.4-r0",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "GPL-2.0-or-later AND LGPL-2.0-or-later AND BSD-3-Clause AND MIT"
+ },
+ {
+  "archivo": "armv7-freetype-dev-2.14.3-r0.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/freetype-dev-2.14.3-r0.apk",
+  "sha256": "f40f99ddbaf0b3582d382aec84dc26fc1eaeff14ca1e318da84b9880bd8348e0",
+  "nombre": "freetype-dev",
+  "version": "2.14.3-r0",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "compilar"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "FTL OR GPL-2.0-or-later"
+ },
+ {
+  "archivo": "armv7-freetype-static-2.14.3-r0.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/freetype-static-2.14.3-r0.apk",
+  "sha256": "36b48ada09fb1b878a8d39d484ffd5a6df5aeef0f853e84100777f775bbc8658",
+  "nombre": "freetype-static",
+  "version": "2.14.3-r0",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "compilar"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "FTL OR GPL-2.0-or-later"
+ },
+ {
+  "archivo": "armv7-gcc-15.2.0-r5.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/gcc-15.2.0-r5.apk",
+  "sha256": "5a09f1654ff4e4b724dae867fcf92a9fc2055691af368bc5c90205d5540c84c9",
+  "nombre": "gcc",
+  "version": "15.2.0-r5",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "compilar"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "GPL-2.0-or-later AND LGPL-2.1-or-later"
+ },
+ {
+  "archivo": "armv7-hostapd-2.11-r4.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/hostapd-2.11-r4.apk",
+  "sha256": "f932ff857358b3b800c8523217a5aba196c2988bf09e20bae2da5ddd66979efe",
+  "nombre": "hostapd",
+  "version": "2.11-r4",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "emulador"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "BSD-3-Clause"
+ },
+ {
+  "archivo": "armv7-iptables-1.8.13-r0.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/iptables-1.8.13-r0.apk",
+  "sha256": "db1f3243400ce7ca3c66f5591993881899e026febf11d2c48774597b9c54e2f6",
+  "nombre": "iptables",
+  "version": "1.8.13-r0",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "GPL-2.0-or-later"
+ },
+ {
+  "archivo": "armv7-iptables-legacy-1.8.13-r0.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/iptables-legacy-1.8.13-r0.apk",
+  "sha256": "e1c3d0f5a144694935d691c531fd9d1f46e863fa982143756605e5604c56df52",
+  "nombre": "iptables-legacy",
+  "version": "1.8.13-r0",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen",
+   "emulador"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "GPL-2.0-or-later"
+ },
+ {
+  "archivo": "armv7-iw-6.17-r0.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/iw-6.17-r0.apk",
+  "sha256": "7b045ae3a00dfd22859cc8560ac4a614a7b104a3dd0aee6f5e82574b9eb500e6",
+  "nombre": "iw",
+  "version": "6.17-r0",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "emulador"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "ISC"
+ },
+ {
+  "archivo": "armv7-libblkid-2.42.3-r1.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/libblkid-2.42.3-r1.apk",
+  "sha256": "48a6d0a7415a1d0094ba136243d5b0472f815cf95193c66f00d8a521ae651eae",
+  "nombre": "libblkid",
+  "version": "2.42.3-r1",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "LGPL-2.1-or-later"
+ },
+ {
+  "archivo": "armv7-libcom_err-1.47.4-r0.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/libcom_err-1.47.4-r0.apk",
+  "sha256": "b1fad1d5ef6ead4f35da55919499b27badd53d25e959047651aed6accfab7f7b",
+  "nombre": "libcom_err",
+  "version": "1.47.4-r0",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "GPL-2.0-or-later AND LGPL-2.0-or-later AND BSD-3-Clause AND MIT"
+ },
+ {
+  "archivo": "armv7-libcrypto3-3.5.10-r0.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/libcrypto3-3.5.10-r0.apk",
+  "sha256": "b54b63fd36a5f550240d5cf895477f0f8cc53546f6d17741c6d6506aa4efde03",
+  "nombre": "libcrypto3",
+  "version": "3.5.10-r0",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "emulador"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "Apache-2.0"
+ },
+ {
+  "archivo": "armv7-libeconf-0.8.3-r0.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/libeconf-0.8.3-r0.apk",
+  "sha256": "1ced9b481d9c0a6e1ce6e04650a13da1e45c9cadb655efe6c8b17c595d764bd7",
+  "nombre": "libeconf",
+  "version": "0.8.3-r0",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "MIT"
+ },
+ {
+  "archivo": "armv7-libgcc-15.2.0-r5.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/libgcc-15.2.0-r5.apk",
+  "sha256": "70aa586717f20bf57f80c06d454712095964261c02c92f8d3a120a0aecd05934",
+  "nombre": "libgcc",
+  "version": "15.2.0-r5",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen",
+   "compilar",
+   "emulador"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "GPL-2.0-or-later AND LGPL-2.1-or-later"
+ },
+ {
+  "archivo": "armv7-libgcc-static-15.2.0-r5.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/libgcc-static-15.2.0-r5.apk",
+  "sha256": "9a8f82b607183621c03c5e0caaf65695f5d3c66643133649e0d030dc3416fcf3",
+  "nombre": "libgcc-static",
+  "version": "15.2.0-r5",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "compilar"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "GPL-2.0-or-later AND LGPL-2.1-or-later"
+ },
+ {
+  "archivo": "armv7-libip4tc-1.8.13-r0.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/libip4tc-1.8.13-r0.apk",
+  "sha256": "a27419a1b251f953b675a4b9e7f66d84edee912241d312211f837cd6695b00b9",
+  "nombre": "libip4tc",
+  "version": "1.8.13-r0",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen",
+   "emulador"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "GPL-2.0-or-later"
+ },
+ {
+  "archivo": "armv7-libip6tc-1.8.13-r0.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/libip6tc-1.8.13-r0.apk",
+  "sha256": "26873181e14e30a1d474539f3b8cefd2a475b5ffbfddf00800257eda51f9fef2",
+  "nombre": "libip6tc",
+  "version": "1.8.13-r0",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen",
+   "emulador"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "GPL-2.0-or-later"
+ },
+ {
+  "archivo": "armv7-libmnl-1.0.5-r2.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/libmnl-1.0.5-r2.apk",
+  "sha256": "6b835d69d97fe17c77a7b7faa2b03b420a649527ff0d18b53a57403ba4007bd4",
+  "nombre": "libmnl",
+  "version": "1.0.5-r2",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "LGPL-2.1-or-later"
+ },
+ {
+  "archivo": "armv7-libnftnl-1.3.1-r0.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/libnftnl-1.3.1-r0.apk",
+  "sha256": "2a762932cfa7cf3227abeaa5dde52fe2913840683d9c2297cfdd9c6c865836a6",
+  "nombre": "libnftnl",
+  "version": "1.3.1-r0",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "GPL-2.0-or-later"
+ },
+ {
+  "archivo": "armv7-libnl3-3.11.0-r0.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/libnl3-3.11.0-r0.apk",
+  "sha256": "7dd3b312eff41e92b2a69ac43d0aa9ac2bf449b349a51743dd046ea3550ba60d",
+  "nombre": "libnl3",
+  "version": "3.11.0-r0",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "emulador"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "LGPL-2.1-or-later"
+ },
+ {
+  "archivo": "armv7-libnl3-dev-3.11.0-r0.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/libnl3-dev-3.11.0-r0.apk",
+  "sha256": "52d4ed2166cf8d20c4afd879c67a06b6096d7c4f1f1192d09b699c45ff28243f",
+  "nombre": "libnl3-dev",
+  "version": "3.11.0-r0",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "compilar"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "LGPL-2.1-or-later"
+ },
+ {
+  "archivo": "armv7-libnl3-static-3.11.0-r0.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/libnl3-static-3.11.0-r0.apk",
+  "sha256": "fddc6d2aef70dcf3b5d6acc5c810b7a04438037eb2b0f2739c4472620a734002",
+  "nombre": "libnl3-static",
+  "version": "3.11.0-r0",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "compilar"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "LGPL-2.1-or-later"
+ },
+ {
+  "archivo": "armv7-libpng-static-1.6.59-r0.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/libpng-static-1.6.59-r0.apk",
+  "sha256": "b26654cd2dfb1952f76634a9f7a5495e6b519e4a9f40ded39d07b6cbb68cf005",
+  "nombre": "libpng-static",
+  "version": "1.6.59-r0",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "compilar"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "Libpng"
+ },
+ {
+  "archivo": "armv7-libssl3-3.5.10-r0.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/libssl3-3.5.10-r0.apk",
+  "sha256": "b46bddfc24bf7def3cdbbf8b922a9597ddb1a839242d1df1304437dbff0473ac",
+  "nombre": "libssl3",
+  "version": "3.5.10-r0",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "emulador"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "Apache-2.0"
+ },
+ {
+  "archivo": "armv7-libuuid-2.42.3-r1.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/libuuid-2.42.3-r1.apk",
+  "sha256": "dcd20edf5772169a38fb6d18321e7e979a46b750a46c7019280ef314a9bebb2e",
+  "nombre": "libuuid",
+  "version": "2.42.3-r1",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "BSD-3-Clause"
+ },
+ {
+  "archivo": "armv7-libxtables-1.8.13-r0.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/libxtables-1.8.13-r0.apk",
+  "sha256": "fe3a1aefb090bbd643e359687050353519a588ff52894fa686c1f6972d21d709",
+  "nombre": "libxtables",
+  "version": "1.8.13-r0",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen",
+   "emulador"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "GPL-2.0-or-later"
+ },
+ {
+  "archivo": "armv7-linux-headers-7.0.0-r1.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/linux-headers-7.0.0-r1.apk",
+  "sha256": "88acd70556ed1aa85fe617c9ad02012f8cc36eaf7d06da09e701c47fc8a98222",
+  "nombre": "linux-headers",
+  "version": "7.0.0-r1",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "compilar"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "GPL-2.0-only"
+ },
+ {
+  "archivo": "armv7-musl-1.2.6-r3.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/musl-1.2.6-r3.apk",
+  "sha256": "9fca75b09538f9788b1ca800d56cd93dd4d584fac76a57c959666a9a0b93d397",
+  "nombre": "musl",
+  "version": "1.2.6-r3",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen",
+   "compilar",
+   "emulador"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "MIT"
+ },
+ {
+  "archivo": "armv7-musl-dev-1.2.6-r3.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/musl-dev-1.2.6-r3.apk",
+  "sha256": "f088a30a2ce46fc3ad4f108465a9399b668a99ee3d167cd805f6826a961d072e",
+  "nombre": "musl-dev",
+  "version": "1.2.6-r3",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "compilar"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "MIT"
+ },
+ {
+  "archivo": "armv7-tzdata-2026f-r0.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/tzdata-2026f-r0.apk",
+  "sha256": "807366b6050364f4568a338f16259472e3a2e7b8eb7a7bec98332dbc825d6911",
+  "nombre": "tzdata",
+  "version": "2026f-r0",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "Public-Domain"
+ },
+ {
+  "archivo": "armv7-zlib-static-1.4-r0.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/zlib-static-1.4-r0.apk",
+  "sha256": "565772d8ea16dc51831bd9e23749d5b1ad88a14a817575836f9d4ce8784a9fcf",
+  "nombre": "zlib-static",
+  "version": "1.4-r0",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "compilar"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "Zlib"
+ },
+ {
+  "archivo": "qemu-system-aarch64-11.1.4-1-x86_64.pkg.tar.zst",
+  "url": "https://geo.mirror.pkgbuild.com/extra/os/x86_64/qemu-system-aarch64-11.1.4-1-x86_64.pkg.tar.zst",
+  "sha256": "d4a4d2078d9e8cd4d2a6f155f17e92a493b16235a4176d3d6dbdca572cce09bf",
+  "nombre": "qemu-system-aarch64",
+  "grupos": [
+   "qemu"
+  ],
+  "comprobacion": "firma de Arch Linux",
+  "firmante": "991F6E3F0765CF6295888586139B09DA5BF0D338"
+ },
+ {
+  "archivo": "qemu-common-11.1.4-1-x86_64.pkg.tar.zst",
+  "url": "https://geo.mirror.pkgbuild.com/extra/os/x86_64/qemu-common-11.1.4-1-x86_64.pkg.tar.zst",
+  "sha256": "fe1d1d52d76555add7802657e4af566b8a29c55fa650614b25fb9d31a89cc667",
+  "nombre": "qemu-common",
+  "grupos": [
+   "qemu"
+  ],
+  "comprobacion": "firma de Arch Linux",
+  "firmante": "991F6E3F0765CF6295888586139B09DA5BF0D338"
+ },
+ {
+  "archivo": "qemu-hw-display-virtio-gpu-11.1.4-1-x86_64.pkg.tar.zst",
+  "url": "https://geo.mirror.pkgbuild.com/extra/os/x86_64/qemu-hw-display-virtio-gpu-11.1.4-1-x86_64.pkg.tar.zst",
+  "sha256": "b3c85af7c8b552999df8cf809997c306a385d2af76ffa34e0c9f1c5254543419",
+  "nombre": "qemu-hw-display-virtio-gpu",
+  "grupos": [
+   "qemu"
+  ],
+  "comprobacion": "firma de Arch Linux",
+  "firmante": "991F6E3F0765CF6295888586139B09DA5BF0D338"
+ },
+ {
+  "archivo": "qemu-hw-display-virtio-gpu-pci-11.1.4-1-x86_64.pkg.tar.zst",
+  "url": "https://geo.mirror.pkgbuild.com/extra/os/x86_64/qemu-hw-display-virtio-gpu-pci-11.1.4-1-x86_64.pkg.tar.zst",
+  "sha256": "37e9e2de01919c13a95c9f9627ef97ff3d5662967a1db756444b8adcc5514c3e",
+  "nombre": "qemu-hw-display-virtio-gpu-pci",
+  "grupos": [
+   "qemu"
+  ],
+  "comprobacion": "firma de Arch Linux",
+  "firmante": "991F6E3F0765CF6295888586139B09DA5BF0D338"
+ },
+ {
+  "archivo": "capstone-5.0.9-1-x86_64.pkg.tar.zst",
+  "url": "https://geo.mirror.pkgbuild.com/extra/os/x86_64/capstone-5.0.9-1-x86_64.pkg.tar.zst",
+  "sha256": "76fc16318206289010c1be7977c94d3ee0b48408d5fe3e558c05615a703aa1f5",
+  "nombre": "capstone",
+  "grupos": [
+   "qemu"
+  ],
+  "comprobacion": "firma de Arch Linux",
+  "firmante": "E240B57E2C4630BA768E2F26FC1B547C8D8172C8"
+ },
+ {
+  "archivo": "libslirp-4.9.8-1-x86_64.pkg.tar.zst",
+  "url": "https://geo.mirror.pkgbuild.com/extra/os/x86_64/libslirp-4.9.8-1-x86_64.pkg.tar.zst",
+  "sha256": "e8f13a0180a4e26965ecdb5416a9a4f259b1c7d9cfe66e98b11c41dd764c3289",
+  "nombre": "libslirp",
+  "grupos": [
+   "qemu"
+  ],
+  "comprobacion": "firma de Arch Linux",
+  "firmante": "05C7775A9E8B977407FE08E69D4C5AA15426DA0A"
+ },
+ {
+  "archivo": "libxdp-1.6.3-2-x86_64.pkg.tar.zst",
+  "url": "https://geo.mirror.pkgbuild.com/extra/os/x86_64/libxdp-1.6.3-2-x86_64.pkg.tar.zst",
+  "sha256": "4146de33b9b12531064de40cb671537407c2267e4304159f407be92f2c8758a4",
+  "nombre": "libxdp",
+  "grupos": [
+   "qemu"
+  ],
+  "comprobacion": "firma de Arch Linux",
+  "firmante": "F00B96D15228013FFC9C9D0393B11DAA4C197E3D"
+ },
+ {
+  "archivo": "ndctl-86-1-x86_64.pkg.tar.zst",
+  "url": "https://geo.mirror.pkgbuild.com/extra/os/x86_64/ndctl-86-1-x86_64.pkg.tar.zst",
+  "sha256": "3ab9136f4460ee91872bfb618168b70a1d3569004525573e26b457aa1420f98d",
+  "nombre": "ndctl",
+  "grupos": [
+   "qemu"
+  ],
+  "comprobacion": "firma de Arch Linux",
+  "firmante": "B5971F2C5C10A9A08C60030F786C63F330D7CB92"
+ },
+ {
+  "archivo": "vde2-2.3.3-10-x86_64.pkg.tar.zst",
+  "url": "https://geo.mirror.pkgbuild.com/extra/os/x86_64/vde2-2.3.3-10-x86_64.pkg.tar.zst",
+  "sha256": "deb9c99fc2334c9410ccf7ac8af68ffb1846df9eb6c02f523c15403052ef1f37",
+  "nombre": "vde2",
+  "grupos": [
+   "qemu"
+  ],
+  "comprobacion": "firma de Arch Linux",
+  "firmante": "991F6E3F0765CF6295888586139B09DA5BF0D338"
+ },
+ {
+  "archivo": "rdma-core-66.0-1-x86_64.pkg.tar.zst",
+  "url": "https://geo.mirror.pkgbuild.com/extra/os/x86_64/rdma-core-66.0-1-x86_64.pkg.tar.zst",
+  "sha256": "b6725b8e8664789b76581f5491773ac1690a10a6a4e5ee91cbe02ea60976f748",
+  "nombre": "rdma-core",
+  "grupos": [
+   "qemu"
+  ],
+  "comprobacion": "firma de Arch Linux",
+  "firmante": "109415E692007609CA7EBFE4001CF4810BE8D911"
+ },
+ {
+  "archivo": "dtc-1:1.8.1-1-x86_64.pkg.tar.zst",
+  "url": "https://geo.mirror.pkgbuild.com/extra/os/x86_64/dtc-1:1.8.1-1-x86_64.pkg.tar.zst",
+  "sha256": "c377d325b42c4250102615e779cdeb67816a176cd0c55c018f7c81920057eb43",
+  "nombre": "dtc",
+  "grupos": [
+   "qemu"
+  ],
+  "comprobacion": "firma de Arch Linux",
+  "firmante": "034D823DA2055BEE6A6BF0BB25EA6900D9EA5EBC"
+ },
+ {
+  "archivo": "wpa_supplicant-2.11.tar.gz",
+  "url": "https://w1.fi/releases/wpa_supplicant-2.11.tar.gz",
+  "sha256": "912ea06f74e30a8e36fbb68064d6cdff218d8d591db0fc5d75dee6c81ac7fc0a",
+  "nombre": "wpa_supplicant",
+  "version": "2.11",
+  "licencia": "BSD-3-Clause",
+  "grupos": [
+   "wpa"
+  ],
+  "comprobacion": "SHA-512 de Alpine"
+ },
+ {
+  "archivo": "wpa-0001-nl80211-add-extra-ies-only-if-allowed-by-driver.patch",
+  "url": "https://gitlab.alpinelinux.org/alpine/aports/-/raw/3.24-stable/main/wpa_supplicant/0001-nl80211-add-extra-ies-only-if-allowed-by-driver.patch",
+  "sha256": "7901d42eda48f82106901cbeb5e7be39025c878d5085a0a0d54ccbe36c3ecef4",
+  "nombre": "0001-nl80211-add-extra-ies-only-if-allowed-by-driver.patch",
+  "grupos": [
+   "wpa"
+  ],
+  "comprobacion": "SHA-512 de Alpine"
+ },
+ {
+  "archivo": "wpa-0002-AP-guard-FT-SAE-code-with-CONFIG_IEEE80211R_AP.patch",
+  "url": "https://gitlab.alpinelinux.org/alpine/aports/-/raw/3.24-stable/main/wpa_supplicant/0002-AP-guard-FT-SAE-code-with-CONFIG_IEEE80211R_AP.patch",
+  "sha256": "b339f34f81b0ba1e0315a5e9d5da18285c5b6d4639b1c355a02a3f174bd560bf",
+  "nombre": "0002-AP-guard-FT-SAE-code-with-CONFIG_IEEE80211R_AP.patch",
+  "grupos": [
+   "wpa"
+  ],
+  "comprobacion": "SHA-512 de Alpine"
+ },
+ {
+  "archivo": "wpa-wpa_supplicant-2.11-Revert-Mark-authorization-completed-on-driver-indica.patch",
+  "url": "https://gitlab.alpinelinux.org/alpine/aports/-/raw/3.24-stable/main/wpa_supplicant/wpa_supplicant-2.11-Revert-Mark-authorization-completed-on-driver-indica.patch",
+  "sha256": "74e12b73ab422b509aed20f51dd64d4f4b9a6908ba1c4cbaad66b32767f1e0a4",
+  "nombre": "wpa_supplicant-2.11-Revert-Mark-authorization-completed-on-driver-indica.patch",
+  "grupos": [
+   "wpa"
+  ],
+  "comprobacion": "SHA-512 de Alpine"
+ },
+ {
+  "archivo": "armv7-ca-certificates-bundle-20261020-r0.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/ca-certificates-bundle-20261020-r0.apk",
+  "sha256": "b4abcbc5e111976c8d36509d3cf02f0d0a6f45bc597fffbc9e74b09e4531b23e",
+  "nombre": "ca-certificates-bundle",
+  "version": "20261020-r0",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "MPL-2.0 AND MIT"
+ },
+ {
+  "archivo": "armv7-mpg123-libs-1.33.5-r0.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/mpg123-libs-1.33.5-r0.apk",
+  "sha256": "d4bed18e46b0af65fc1e78429e3d8cb365a27bf1a374c2f3dd1c4588665532f7",
+  "nombre": "mpg123-libs",
+  "version": "1.33.5-r0",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen",
+   "compilar"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "LGPL-2.1-only"
+ },
+ {
+  "archivo": "armv7-libflac-1.4.3-r2.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/libflac-1.4.3-r2.apk",
+  "sha256": "a0bc33904910415474e62751438e161b7a7c41e89c5ac402e841f5d0d0d16851",
+  "nombre": "libflac",
+  "version": "1.4.3-r2",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen",
+   "compilar"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "BSD-3-Clause AND GPL-2.0-or-later"
+ },
+ {
+  "archivo": "armv7-libogg-1.3.6-r0.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/libogg-1.3.6-r0.apk",
+  "sha256": "a2d53aebbac685d12367a4cae707a480709526a72050bcfab814c6f029249793",
+  "nombre": "libogg",
+  "version": "1.3.6-r0",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen",
+   "compilar"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "BSD-3-Clause"
+ },
+ {
+  "archivo": "armv7-libvorbis-1.3.7-r2.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/libvorbis-1.3.7-r2.apk",
+  "sha256": "b29fcc7b200f786ade661499996ec33c5c475ef2709da9b75be88c8fac732771",
+  "nombre": "libvorbis",
+  "version": "1.3.7-r2",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen",
+   "compilar"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "BSD-3-Clause"
+ },
+ {
+  "archivo": "armv7-mpg123-dev-1.33.5-r0.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/mpg123-dev-1.33.5-r0.apk",
+  "sha256": "97acb250db2aabc7a5d19b942cf08e6884b459cc9ddf0c938977a464a76dbd76",
+  "nombre": "mpg123-dev",
+  "version": "1.33.5-r0",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "compilar"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "LGPL-2.1-only"
+ },
+ {
+  "archivo": "armv7-flac-dev-1.4.3-r2.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/flac-dev-1.4.3-r2.apk",
+  "sha256": "4d73626ef285329bb11b040268e00b4ade14a21930f0fb2b7106f3114902a05d",
+  "nombre": "flac-dev",
+  "version": "1.4.3-r2",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "compilar"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "BSD-3-Clause AND GPL-2.0-or-later"
+ },
+ {
+  "archivo": "armv7-libvorbis-dev-1.3.7-r2.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/libvorbis-dev-1.3.7-r2.apk",
+  "sha256": "fe0f760a9fcbc4a215e4cf7c120048966098d5653e1debfc5b05c0e1b330e1a1",
+  "nombre": "libvorbis-dev",
+  "version": "1.3.7-r2",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "compilar"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "BSD-3-Clause"
+ },
+ {
+  "archivo": "armv7-libogg-dev-1.3.6-r0.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/libogg-dev-1.3.6-r0.apk",
+  "sha256": "dc7efd5409c2931893b39da46fae08f276e2cfe5a2c26d0c4605f07ff7c93e66",
+  "nombre": "libogg-dev",
+  "version": "1.3.6-r0",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "compilar"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "BSD-3-Clause"
+ },
+ {
+  "archivo": "armv7-bluez-alsa-4.3.1-r0.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/community/armv7/bluez-alsa-4.3.1-r0.apk",
+  "sha256": "751d416e94e72b9fa7a8d3331efab8da7c5d7679a0bffc34662066b50125d99b",
+  "nombre": "bluez-alsa",
+  "version": "4.3.1-r0",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "MIT"
+ },
+ {
+  "archivo": "armv7-spandsp-0.0.6-r5.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/spandsp-0.0.6-r5.apk",
+  "sha256": "e58098d7c98e2bac72b6e270f73df2e52ba05ae1e2362d30f0088aa6ed6ade3b",
+  "nombre": "spandsp",
+  "version": "0.0.6-r5",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "LGPL-2.1-only"
+ },
+ {
+  "archivo": "armv7-tiff-4.7.2-r0.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/tiff-4.7.2-r0.apk",
+  "sha256": "56f5641f12063c39a22fe27e6050bc4fc1bfe9331766ead60ce29aad7c5d7c8e",
+  "nombre": "tiff",
+  "version": "4.7.2-r0",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "libtiff"
+ },
+ {
+  "archivo": "armv7-zstd-libs-1.6.0-r1.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/zstd-libs-1.6.0-r1.apk",
+  "sha256": "0ffea5b968b4452711f0f7d22bc5e5fd537fd3f719f103a5b0646d95fb1d56d1",
+  "nombre": "zstd-libs",
+  "version": "1.6.0-r1",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "BSD-3-Clause OR GPL-2.0-or-later"
+ },
+ {
+  "archivo": "armv7-zlib-1.4-r0.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/zlib-1.4-r0.apk",
+  "sha256": "7ff3adec6ee811a8e7ac2c37e3119fa0923d087590ff52507362bbaa67b12b81",
+  "nombre": "zlib",
+  "version": "1.4-r0",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "Zlib"
+ },
+ {
+  "archivo": "armv7-libwebp-1.6.0-r0.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/libwebp-1.6.0-r0.apk",
+  "sha256": "ed090da765f2ec1cc778ab866004c19fb964afe38fa155812b54ac3b5e9346ee",
+  "nombre": "libwebp",
+  "version": "1.6.0-r0",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "BSD-3-Clause"
+ },
+ {
+  "archivo": "armv7-libsharpyuv-1.6.0-r0.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/libsharpyuv-1.6.0-r0.apk",
+  "sha256": "66582c76d49cc9684f57bdeff328dd853fea39637601b66d1a737d0933c6e10e",
+  "nombre": "libsharpyuv",
+  "version": "1.6.0-r0",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "BSD-3-Clause"
+ },
+ {
+  "archivo": "armv7-libjpeg-turbo-3.1.3-r0.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/libjpeg-turbo-3.1.3-r0.apk",
+  "sha256": "c837896cf02a5f230273f38ee25a0f3cd63fea5af9c31901bab7752d0de33bf9",
+  "nombre": "libjpeg-turbo",
+  "version": "3.1.3-r0",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "BSD-3-Clause AND IJG AND Zlib"
+ },
+ {
+  "archivo": "armv7-sbc-2.1-r0.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/community/armv7/sbc-2.1-r0.apk",
+  "sha256": "294c22f6265b2ee898b72f163db9e264f5be5a9acf7781d21648d31e852ca19d",
+  "nombre": "sbc",
+  "version": "2.1-r0",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "GPL-2.0-or-later AND LGPL-2.1-or-later"
+ },
+ {
+  "archivo": "armv7-opus-1.6.1-r0.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/opus-1.6.1-r0.apk",
+  "sha256": "405f91ece979ddf954d4dbc33dac48edc8dea5bc5e771c9ba4a0743712613cf6",
+  "nombre": "opus",
+  "version": "1.6.1-r0",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "BSD-3-Clause"
+ },
+ {
+  "archivo": "armv7-libldac-2.0.2.3-r1.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/community/armv7/libldac-2.0.2.3-r1.apk",
+  "sha256": "824f1d01bfe46944b0dc8b806ede78af20988e83ab8ea6cdafde52eb6ed021a2",
+  "nombre": "libldac",
+  "version": "2.0.2.3-r1",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "Apache-2.0"
+ },
+ {
+  "archivo": "armv7-liblc3-1.0.4-r0.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/community/armv7/liblc3-1.0.4-r0.apk",
+  "sha256": "4a973a6d8fa6a8341324222493f64847fcc696338200b0d217749942c7958dd0",
+  "nombre": "liblc3",
+  "version": "1.0.4-r0",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "Apache-2.0"
+ },
+ {
+  "archivo": "armv7-glib-2.88.4-r1.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/glib-2.88.4-r1.apk",
+  "sha256": "df2487cd86562cdf6f99eee28838bcbd3e884c5e09731649f0ea185a8cd7b5a7",
+  "nombre": "glib",
+  "version": "2.88.4-r1",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "LGPL-2.1-or-later"
+ },
+ {
+  "archivo": "armv7-pcre2-10.49-r0.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/pcre2-10.49-r0.apk",
+  "sha256": "e2710b8d060f05be4c4f0222aa2787713fd86dd38dbacd50f9d1ebf21e6b8700",
+  "nombre": "pcre2",
+  "version": "10.49-r0",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "BSD-3-Clause"
+ },
+ {
+  "archivo": "armv7-libmount-2.42.3-r1.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/libmount-2.42.3-r1.apk",
+  "sha256": "6b05c9467bc7a1132a89f02dc23f2ada0621d5c989b2d08cd685af6cf7cd3380",
+  "nombre": "libmount",
+  "version": "2.42.3-r1",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "LGPL-2.1-or-later"
+ },
+ {
+  "archivo": "armv7-libintl-1.0-r0.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/libintl-1.0-r0.apk",
+  "sha256": "b3c661a74bfefc8aa5c52782756650a5f35ba7b1b7e0b64de1393146054f0e57",
+  "nombre": "libintl",
+  "version": "1.0-r0",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "LGPL-2.1-or-later"
+ },
+ {
+  "archivo": "armv7-libffi-3.8.3-r0.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/libffi-3.8.3-r0.apk",
+  "sha256": "f500095f8983cbf079c6d33163394366d78e7786c1b94cc647b9ed2d24a86c0f",
+  "nombre": "libffi",
+  "version": "3.8.3-r0",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "MIT"
+ },
+ {
+  "archivo": "armv7-libfreeaptx-0.2.2-r0.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/community/armv7/libfreeaptx-0.2.2-r0.apk",
+  "sha256": "a448917c7b1cc3c61d58caaf0de094ab43eded5204b3f6778bd50f84a77cd605",
+  "nombre": "libfreeaptx",
+  "version": "0.2.2-r0",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "LGPL-2.1-or-later"
+ },
+ {
+  "archivo": "armv7-fdk-aac-2.0.2-r4.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/community/armv7/fdk-aac-2.0.2-r4.apk",
+  "sha256": "3379f063fb5e559d35eabbbb1fb5eb9fd041039b9448a2cbc02c1810eec4d34e",
+  "nombre": "fdk-aac",
+  "version": "2.0.2-r4",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "FDK-AAC"
+ },
+ {
+  "archivo": "armv7-dbus-libs-1.16.6-r0.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/dbus-libs-1.16.6-r0.apk",
+  "sha256": "72f0c5f90d7fe87238defb2acf71459574108abdb7dd9389ea060885172cf0d5",
+  "nombre": "dbus-libs",
+  "version": "1.16.6-r0",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen",
+   "compilar"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "AFL-2.1 OR GPL-2.0-or-later"
+ },
+ {
+  "archivo": "armv7-bluez-libs-5.86-r2.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/bluez-libs-5.86-r2.apk",
+  "sha256": "2336b1dc77e6ffe9d1e8e531dbb64dc9abcb89c4f324725c98692220660745a9",
+  "nombre": "bluez-libs",
+  "version": "5.86-r2",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "GPL-2.0-or-later AND BSD-2-Clause AND MIT"
+ },
+ {
+  "archivo": "armv7-alsa-lib-1.2.15.3-r0.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/alsa-lib-1.2.15.3-r0.apk",
+  "sha256": "7c0c51faf235efa523621a8e2b86acc432574b729d5faeb243f42688e5e395dc",
+  "nombre": "alsa-lib",
+  "version": "1.2.15.3-r0",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "LGPL-2.1-or-later"
+ },
+ {
+  "archivo": "armv7-bluez-5.86-r2.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/bluez-5.86-r2.apk",
+  "sha256": "0441041437f90d75673603cb7d06e23199d19a1857f838729005d6af027914dc",
+  "nombre": "bluez",
+  "version": "5.86-r2",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "GPL-2.0-or-later AND BSD-2-Clause AND MIT"
+ },
+ {
+  "archivo": "armv7-eudev-libs-3.2.14-r6.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/eudev-libs-3.2.14-r6.apk",
+  "sha256": "d3318584962ac04321075e61c0fe3d1ca2991cf801ee3d8b1568ab8edb27d5a0",
+  "nombre": "eudev-libs",
+  "version": "3.2.14-r6",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "GPL-2.0-or-later"
+ },
+ {
+  "archivo": "armv7-readline-8.3.3-r1.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/readline-8.3.3-r1.apk",
+  "sha256": "c74b5824b5ca5a86ba707f37346626d92bad92d807a538e12fca4d71cbb2ef1b",
+  "nombre": "readline",
+  "version": "8.3.3-r1",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "GPL-3.0-or-later"
+ },
+ {
+  "archivo": "armv7-libncursesw-6.6_p20260516-r0.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/libncursesw-6.6_p20260516-r0.apk",
+  "sha256": "c58cc03abe88cc770d11c5b63b423f6b2099ee6319e2d5b72b71d767d125a39c",
+  "nombre": "libncursesw",
+  "version": "6.6_p20260516-r0",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "X11"
+ },
+ {
+  "archivo": "armv7-ncurses-terminfo-base-6.6_p20260516-r0.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/ncurses-terminfo-base-6.6_p20260516-r0.apk",
+  "sha256": "ae9f8408f746583c8da79f3dc24663ca058c9b12eec6c1a028ad1dea538629bb",
+  "nombre": "ncurses-terminfo-base",
+  "version": "6.6_p20260516-r0",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "X11"
+ },
+ {
+  "archivo": "armv7-json-c-0.18-r1.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/json-c-0.18-r1.apk",
+  "sha256": "f1324ea7fe535bee259e71cc0541a2647c4c576a33221a10baea164983f6c667",
+  "nombre": "json-c",
+  "version": "0.18-r1",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "MIT"
+ },
+ {
+  "archivo": "armv7-dbus-1.16.6-r0.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/dbus-1.16.6-r0.apk",
+  "sha256": "05b2e6a63f69b15ccf818e1bbf7077720745b3edb0ce054aa70f8481281eef24",
+  "nombre": "dbus",
+  "version": "1.16.6-r0",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "AFL-2.1 OR GPL-2.0-or-later"
+ },
+ {
+  "archivo": "armv7-libexpat-2.11.0-r0.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/libexpat-2.11.0-r0.apk",
+  "sha256": "d8403b2f3d330c284e65156d1bc57d8f562289d4d192b0dde0cc12b14044bb40",
+  "nombre": "libexpat",
+  "version": "2.11.0-r0",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "MIT"
+ },
+ {
+  "archivo": "armv7-bluez-btmgmt-5.86-r2.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/bluez-btmgmt-5.86-r2.apk",
+  "sha256": "c1aae91e9c2b9107d8813c29b1d867fa4ad53eb2c0c8cb936bf91c397b687fd7",
+  "nombre": "bluez-btmgmt",
+  "version": "5.86-r2",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "imagen"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "GPL-2.0-or-later AND BSD-2-Clause AND MIT"
+ },
+ {
+  "archivo": "armv7-dbus-dev-1.16.6-r0.apk",
+  "url": "https://dl-cdn.alpinelinux.org/alpine/v3.24/main/armv7/dbus-dev-1.16.6-r0.apk",
+  "sha256": "d2a64cb97d549bc0dcd3137a0a4faec17fb43749a0f11b68356c8329a8499803",
+  "nombre": "dbus-dev",
+  "version": "1.16.6-r0",
+  "arquitectura": "armv7",
+  "rama": "v3.24",
+  "grupos": [
+   "compilar"
+  ],
+  "comprobacion": "firma de Alpine",
+  "licencia": "AFL-2.1 OR GPL-2.0-or-later"
+ }
+]

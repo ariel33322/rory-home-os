@@ -1,0 +1,32 @@
+--- engine/ui.c
++++ engine/ui.c
+@@ -57,7 +57,7 @@
+     struct { char id[32], name[32], icon[16]; } scenes[8]; int nscenes;
+     struct { int online, demo, state; char detail[120]; Msg m[MAX_MSG]; int n; char chips[4][48]; int nchips; } ai;
+     struct { int ok, demo, playing; char title[80], artist[80]; float pos, dur; double at; } md;
+-    struct { char code[32], addr[64], peer[64]; int wifi; } sys;
++    struct { char code[32], addr[64], peer[64]; int wifi, voz; } sys; /* voz: 1 si rory-voz está; siempre escucha «Armidel» */
+     Avisos av; Buf avbuf; struct { char lap[17], titulo[96], detalle[160]; double id; int n, grupo; float x, y, w, h; } ban; /* lo que muestra el aviso, también mientras se va */
+     struct { char estado[12], codigo[24], nombre[48]; } reg; char quitar[17]; double quitar_t;
+     Buf events[64]; int eh, et; Buf cfgbuf, tmp, cat; locale_t c_loc;
+@@ -581,7 +581,10 @@
+     case 6:
+         txt(r, 320, 120, A_LEFT, "Rory Home OS " RORY_VERSION, 600, 20, 0, t.text); txt(r, 320, 150, A_LEFT, "Sistema independiente. Arranca directamente en Rory Home.", 400, 16, 0, t.sub);
+         if (r->confirm && r->now - r->confirm_t > 4000) r->confirm = 0;
+-        y = 186; button(r, 320, y, 250, 48, "Recuperación", 0xF0450, 0, opt, O_EXIT); button(r, 584, y, 300, 48, r->confirm ? "Toca otra vez para confirmar" : "Restaurar el diseño original", r->confirm ? 0 : 0xF099B, r->confirm, opt, O_RESET); y = y0; break;
++        y = 186; button(r, 320, y, 250, 48, "Recuperación", 0xF0450, 0, opt, O_EXIT); button(r, 584, y, 300, 48, r->confirm ? "Toca otra vez para confirmar" : "Restaurar el diseño original", r->confirm ? 0 : 0xF099B, r->confirm, opt, O_RESET);
++        if (r->sys.voz) { txt(r, 320, 272, A_LEFT, "Palabra para llamar a Rory", 500, 16, 0, t.sub); txt(r, 320, 308, A_LEFT, "«Armidel»", 600, 22, 0, t.text);
++            txt(r, 320, 344, A_LEFT, "Se escucha solo en el Echo, sin Internet. El botón del micrófono la apaga.", 400, 14, 0, t.sub); }
++        y = y0; break;
+     case 8: clima_ajustes(r, &y); break;
+     case 7: page_avisos(r, &y, rx, sw); break;
+     }
+@@ -822,7 +825,7 @@
+         if ((k = json_get(o, "suggestions"))) { r->ai.nchips = 0; for (k = k->kid; k && r->ai.nchips < 4; k = k->next) if (k->t == 's') snprintf(r->ai.chips[r->ai.nchips++], 48, "%s", k->s); }
+     }
+     if ((o = json_get(j, "media"))) { r->md.ok = json_bool(o, "ok", 0); r->md.demo = json_bool(o, "demo", 0); r->md.playing = json_bool(o, "playing", 0); STR(r->md.title, o, "title"); STR(r->md.artist, o, "artist"); r->md.pos = json_num(o, "pos", 0); r->md.dur = json_num(o, "dur", 0); r->md.at = r->now; }
+-    if ((o = json_get(j, "system"))) { STR(r->sys.code, o, "code"); STR(r->sys.addr, o, "address"); STR(r->sys.peer, o, "peer"); r->sys.wifi = json_bool(o, "wifi", 1); r->volume = CL(json_num(o, "volume", r->volume * 100) / 100, 0, 1); r->brillo = CL(json_num(o, "brillo", r->brillo * 100) / 100, .05, 1); }
++    if ((o = json_get(j, "system"))) { STR(r->sys.code, o, "code"); STR(r->sys.addr, o, "address"); STR(r->sys.peer, o, "peer"); r->sys.wifi = json_bool(o, "wifi", 1); r->volume = CL(json_num(o, "volume", r->volume * 100) / 100, 0, 1); r->brillo = CL(json_num(o, "brillo", r->brillo * 100) / 100, .05, 1); r->sys.voz = json_num(o, "despertar", r->sys.voz) > 0; }
+     if ((o = json_get(j, "reloj"))) rj_datos(r, o);
+     if ((o = json_get(j, "osd"))) r->micro = json_bool(o, "microfono", r->micro);
+     if ((o = json_get(j, "laptops"))) av_laptops(&r->av, o);

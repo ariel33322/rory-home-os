@@ -1,0 +1,7 @@
+# BusyBox init. Tres servicios: la pantalla (que vigila a la interfaz), la red y nada más que escuche.
+::sysinit:/usr/libexec/rory/arranque
+::respawn:/usr/sbin/rory-hw
+::respawn:/usr/libexec/rory/red
+::respawn:/usr/libexec/rory/bluetooth
+::ctrlaltdel:/bin/true
+::shutdown:/usr/libexec/rory/apagado

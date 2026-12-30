@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="900" height="94" viewBox="0 0 900 94">
+  <defs>
+    <radialGradient id="halo">
+      <stop stop-color="#8e1027" stop-opacity=".32"/>
+      <stop offset="1" stop-color="#4a0a18" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="moon" x2=".48" y2="1">
+      <stop stop-color="#ef5a62"/>
+      <stop offset=".43" stop-color="#c12d43"/>
+      <stop offset="1" stop-color="#701226"/>
+    </linearGradient>
+    <radialGradient id="bank" cx=".45" cy=".18" r=".64">
+      <stop stop-color="#821329"/>
+      <stop offset=".45" stop-color="#4c0b1b" stop-opacity=".9"/>
+      <stop offset=".76" stop-color="#230810" stop-opacity=".57"/>
+      <stop offset="1" stop-color="#10070d" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ribbon" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#ef5060"/>
+      <stop offset=".5" stop-color="#be243e"/>
+      <stop offset="1" stop-color="#7c1127"/>
+    </linearGradient>
+    <linearGradient id="filigree">
+      <stop stop-color="#ad1733" stop-opacity="0"/>
+      <stop offset=".40" stop-color="#a51832"/>
+      <stop offset="1" stop-color="#650e23"/>
+    </linearGradient>
+    <g id="cloudBank">
+      <path fill="url(#bank)" d="M4 76c20-9 29-32 51-42 6-15 30-23 51-13 17-11 45-8 54 5 5 5 8 11 8 17 9-2 24 2 30 11 10-3 22 2 28 7 25 1 44 11 79 12l-1 3z"/>
+      <path fill="#8b152c" opacity=".28" d="M77 18c12-4 21-2 29 3 16-9 30-9 43-1 8 3 14 10 17 19-8-9-13-12-27-12-9 1-14 1-23-1-11-6-22-11-39-8z"/>
+      <path fill="#a42339" opacity=".61" d="M246 10c17 1 24 5 30 13 5 0 10 3 15 7l8 1 7 6-24-5c-9-1-14-6-21-12l-13-5z"/>
+      <path fill="#751027" opacity=".72" d="M273 76c11-7 24-7 33-13 11 1 16-7 24-5 5-4 15-6 23-3 13-5 31-3 49 8l15 13z"/>
+      <path fill="#b21e39" opacity=".57" d="M308 68c9-3 15-8 22-7 4-5 14-7 24-3l-10 2-14 4z"/>
+    </g>
+    <g id="extension" fill="none" stroke="url(#filigree)" stroke-linejoin="round">
+      <path d="M0 76h150l15-1 8-1h27l6 2h218" stroke-width="1.2"/>
+      <path d="M0 78h208c25 0 36 3 58 3h118c14 0 23-3 38-5" opacity=".6"/>
+      <path d="M168 76l6-5 7 5-7 5zM286 76l3-2 3 2-3 2zM390 76l3-2 3 2-3 2z" fill="#13090e" stroke="#98152e"/>
+      <path d="M370 77c12 4 27 10 48 9m-9-11c7 2 14 1 19-2m-18-61c-5 0-11 0-16-2l-4 2 4 2c5-2 10-2 16-2" stroke="#711328" opacity=".75"/>
+    </g>
+    <path id="bat" d="M0 2C3-.7 5-.6 7 1.2l1-1 .7 1.6.8-1.6 1 1C13-.6 15-.7 18 2c-3-.6-5 1-5.8 2.7C10.8 3.8 10 4.4 9 6 8 4.4 7 3.8 5.8 4.7 5 3 3 1.4 0 2Z"/>
+  </defs>
+
+  <g>
+    <ellipse cx="450" cy="42" rx="220" ry="34" fill="url(#halo)"/>
+    <path d="M373 76a77 75 0 0 1 154 0z" fill="url(#moon)"/>
+    <g>
+      <path d="M393 33c10-5 11-11 22-13s15 6 34 1c21-5 25 6 46 10l9 3M384 55c15 2 26-7 44-1s30 3 50-4c16-5 25-3 36 3" fill="none" stroke="#7c172c" stroke-width="7" opacity=".18"/>
+      <path d="M386 25c20-1 26-15 43-11m42 1c14 0 29 7 42 14m-113 9c13-7 26-5 36-7m38 10c13-4 23 4 32 5" fill="none" stroke="#ff8b89" stroke-width="2" opacity=".25"/>
+    </g>
+    <use xlink:href="#cloudBank"/>
+    <use xlink:href="#cloudBank" transform="translate(900 0) scale(-1 1)"/>
+
+    <g fill="#170910">
+      <use xlink:href="#bat" transform="translate(338 27) rotate(-9) scale(1.1)"/>
+      <use xlink:href="#bat" transform="translate(298 19) rotate(10) scale(.9)" fill="#a52139"/>
+      <use xlink:href="#bat" transform="translate(528 29) rotate(-13) scale(1.15)"/>
+      <use xlink:href="#bat" transform="translate(588 24) rotate(-16) scale(.85)" fill="#9b1a33"/>
+      <use xlink:href="#bat" transform="translate(550 45) rotate(-7) scale(.46)"/>
+      <use xlink:href="#bat" transform="translate(315 49) rotate(13) scale(.44)"/>
+    </g>
+
+    <path fill="#0e080d" d="M363 74l10-5 7-1 6-5 3 1 2-4 2 3h5v-5l3-5 3 5v-8l3-6 3 6v10h4V45l4-7 2-16 3 16 4 7v10h4v-7l3-4v-8l4-7 2-13 3 13 4 7v6h3v-8l-2-4 5-10 3-19 3 19 5 10-2 4v11h3v-8l4-7 2-12 3 12 4 7v15h4v-5l3-4 2-13 3 13 3 4v12h3v-6l4-7 4 7v8h3l3-5 3 5v6h6l3-4 3 4 7 2 10 7z" transform="translate(-5 0)"/>
+    <path d="M416 48v4m19-12v5m14-11v6m17 1v5m16 6v4" fill="none" stroke="#a62a40" stroke-width="1.1" opacity=".64"/>
+  </g>
+
+  <use xlink:href="#extension"/>
+  <use xlink:href="#extension" transform="translate(900 0) scale(-1 1)"/>
+
+  <g stroke="#651226" stroke-width="1.1" stroke-linejoin="round">
+    <path d="M445 70c-4 8-12 15-18 23l9-3 2 4c6-7 11-15 13-23m1-1c4 8 12 15 18 23l-9-3-2 4c-6-7-11-15-13-23" fill="url(#ribbon)"/>
+    <path d="M448 68c-6-3-11-11-19-11-5 0-5 11-2 17 4 1 13-4 21-4m4-2c6-3 11-11 19-11 5 0 5 11 2 17-4 1-13-4-21-4" fill="url(#ribbon)"/>
+    <path d="M431 64c7 0 10 3 16 5m22-5c-7 0-10 3-16 5" fill="none" stroke="#761228"/>
+    <path d="M446 66q4-2 8 0l1 5q-5 3-10 0z" fill="#da3b50"/>
+  </g>
+</svg>

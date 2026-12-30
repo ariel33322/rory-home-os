@@ -1,0 +1,82 @@
+#!/bin/sh
+# Primer programa de Rory Home OS. El initramfs ya dejó montados /proc /sys /dev /run /tmp /store (solo lectura) y /data.
+for m in "proc proc /proc" "sysfs sysfs /sys" "tmpfs -omode=0755 /dev" "tmpfs -omode=0755 /run" "tmpfs tmpfs /tmp"; do
+	set -- $m; mountpoint -q "$3" || case "$2" in -o*) mount -t "$1" "$2" "$1" "$3";; *) mount -t "$1" "$2" "$3";; esac
+done
+chmod 755 /run # el initramfs instalado en el Echo lo deja abierto a todos
+mkdir -p -m 755 /run/rory; (umask 077; : >>/run/rory/registro.log)
+. /usr/libexec/rory/comun.sh
+di "Rory Home OS $(cat /etc/rory-release), ranura $(cat /run/techo5/slot 2>/dev/null || echo '?'), núcleo $(uname -r) $(uname -m)"
+
+# Endurecimiento: lo que el núcleo no conozca se salta
+mount -o remount,hidepid=2 /proc 2>/dev/null
+mount -o remount,size=16m,mode=1777,nosuid,nodev,noexec /tmp
+mount -o remount,nosuid,nodev /run 2>/dev/null
+for k in fs/protected_symlinks:1 fs/protected_hardlinks:1 fs/protected_fifos:2 fs/protected_regular:2 kernel/dmesg_restrict:1 kernel/kptr_restrict:2 \
+	kernel/yama/ptrace_scope:1 kernel/unprivileged_bpf_disabled:1 kernel/ctrl-alt-del:0 kernel/sysrq:0 kernel/panic:10 kernel/panic_on_oops:1 \
+	net/ipv6/conf/all/disable_ipv6:1 net/ipv6/conf/default/disable_ipv6:1 net/ipv4/conf/all/rp_filter:1 net/ipv4/conf/all/accept_redirects:0 \
+	net/ipv4/conf/default/accept_redirects:0 net/ipv4/conf/all/send_redirects:0 net/ipv4/conf/all/accept_source_route:0 net/ipv4/tcp_syncookies:1; do
+	f=/proc/sys/${k%:*}; [ -w "$f" ] && echo "${k##*:}" >"$f" 2>/dev/null
+done
+
+# Rory Home OS no carga módulos del núcleo por su cuenta: solo los del fabricante, a mano y por su ruta (red)
+[ -w /proc/sys/kernel/modprobe ] && echo /bin/false >/proc/sys/kernel/modprobe
+
+# Dispositivos
+[ -w /proc/sys/kernel/hotplug ] && echo /sbin/mdev >/proc/sys/kernel/hotplug
+mdev -s; mkdir -p /dev/pts; mountpoint -q /dev/pts || mount -t devpts devpts /dev/pts
+hostname -F /etc/hostname
+printf '127.0.0.1\tlocalhost rory-home\n' >/run/rory/hosts; : >/run/rory/resolv.conf
+
+# Memoria comprimida en RAM (zram): evita expulsar de memoria bibliotecas grandes (navegador) si sube el uso
+if [ -b /dev/zram0 ] && [ -w /sys/block/zram0/disksize ] && [ "$(cat /sys/block/zram0/disksize 2>/dev/null)" = 0 ]; then
+	[ -w /sys/block/zram0/comp_algorithm ] && echo lz4 >/sys/block/zram0/comp_algorithm 2>/dev/null
+	if echo 268435456 >/sys/block/zram0/disksize 2>/dev/null && mkswap /dev/zram0 >/dev/null 2>&1 && swapon /dev/zram0 2>/dev/null; then
+		[ -w /proc/sys/vm/swappiness ] && echo 60 >/proc/sys/vm/swappiness 2>/dev/null
+		[ -w /proc/sys/vm/page-cluster ] && echo 0 >/proc/sys/vm/page-cluster 2>/dev/null
+		di "zram: 256 MB activos"
+	fi
+fi
+
+# El initramfs instalado monta /data sin revisarlo: se repara si no montó o si el núcleo le apuntó errores
+p=${DATOS_DISCO:-}; e=$(cat "/sys/fs/ext4/$(basename "$(readlink -f "${p:-/x}")")/errors_count" 2>/dev/null)
+if [ -b "$p" ] && { ! mountpoint -q /data || [ "${e:-0}" != 0 ]; }; then
+	di "AVISO: /data necesita revisión (errores: ${e:-no montó})"
+	if ! mountpoint -q /data || umount /data; then
+		(umask 077; : >>/run/rory/e2fsck.log)
+		e2fsck -p "$p" >/run/rory/e2fsck.log 2>&1; r=$?; [ $r -ge 4 ] && { e2fsck -y "$p" >>/run/rory/e2fsck.log 2>&1; r=$?; }
+		di "revisión de /data terminada ($r)"; mount -t ext4 -o noatime,nosuid,nodev,noexec "$p" /data || di "AVISO: /data sigue sin montar"
+	fi
+fi
+
+# Datos. Sin memoria permanente se sigue funcionando, pero nada se conserva.
+if ! mountpoint -q /data; then di "AVISO: /data no está montado; los cambios se perderán al apagar"; mount -t tmpfs -o size=64m,mode=0755,nosuid,nodev,noexec tmpfs /data; else mount -o remount,nosuid,nodev,noexec /data 2>/dev/null; fi
+mkdir -p $D/sistema $D/red $D/registro $D/casa $D/reloj $D/clima $D/voz $D/tuya $D/panel $D/musica $D/bt $D/nav || di "AVISO: no se pudo preparar $D"
+chmod 711 $D; chmod 700 $D/sistema $D/red $D/registro $D/casa $D/reloj $D/clima $D/voz $D/tuya $D/panel $D/musica $D/bt $D/nav; chown 200:200 $D/casa; chown 201:201 $D/reloj; chown 202:202 $D/clima; chown 203:203 $D/voz; chown 204:204 $D/tuya; chown 205:205 $D/panel; chown 206:206 $D/musica; chown 207:207 $D/nav
+
+# Una sola vez: lo que ya tenía la persona en TECHO5. Se copia; los originales no se tocan.
+if [ ! -e $D/sistema/importado ]; then
+	T=/data/techo5-addons/rory-home/state
+	for f in diseno.json avisos.json laptops.json clave fondo.raw; do
+		[ -f "$T/$f" ] && [ ! -L "$T/$f" ] && [ ! -e "$D/casa/$f" ] && cp "$T/$f" "$D/casa/$f.nuevo" && chown 200:200 "$D/casa/$f.nuevo" && chmod 600 "$D/casa/$f.nuevo" && mv "$D/casa/$f.nuevo" "$D/casa/$f" && di "traído de TECHO5: $f"
+	done
+	z=$(cat /data/misc/techo5/timezone 2>/dev/null); case "$z" in *..*|/*) z=;; esac
+	[ -n "$z" ] && [ -f "/usr/share/zoneinfo/$z" ] && echo "$z" >$D/sistema/zona
+	: >$D/sistema/importado; sync
+fi
+z=$(cat $D/sistema/zona 2>/dev/null); case "$z" in *..*|/*|'') z=UTC;; esac
+[ -f "/usr/share/zoneinfo/$z" ] || z=UTC
+ln -sfn "/usr/share/zoneinfo/$z" /run/rory/localtime
+
+# Si el núcleo se cayó, su registro se guarda (los cinco últimos)
+mountpoint -q /sys/fs/pstore || mount -t pstore pstore /sys/fs/pstore 2>/dev/null
+for f in /sys/fs/pstore/*; do
+	[ -f "$f" ] || continue
+	cp "$f" "$D/registro/nucleo-$(cut -c1-8 /proc/sys/kernel/random/boot_id)-${f##*/}" && rm -f "$f" && di "registro de una caída del núcleo guardado"
+done
+ls -1t $D/registro/nucleo-* 2>/dev/null | tail -n +6 | while read -r f; do rm -f "$f"; done
+
+# Controladores y firmware del fabricante: los de este mismo aparato, nunca dentro de la imagen
+if [ ! -e /vendor/lib ] && [ -d /store/vendor/lib ]; then mount --bind /store/vendor /vendor && di "controladores: los guardados en el almacén"; fi
+di "arranque terminado"
+exit 0

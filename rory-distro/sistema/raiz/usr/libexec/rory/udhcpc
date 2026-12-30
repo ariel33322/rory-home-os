@@ -1,0 +1,14 @@
+#!/bin/sh
+# Solo dirección, ruta y servidores de nombres. Lo que manda el router se comprueba antes de usarlo.
+ok() { case "$1" in ''|*[!0-9.]*) return 1;; esac; }
+case "$1" in
+deconfig) ip link set "$interface" up; ip -4 addr flush dev "$interface";;
+bound|renew)
+	ok "$ip" && ok "${subnet:-255.255.255.0}" || exit 1
+	ifconfig "$interface" "$ip" netmask "${subnet:-255.255.255.0}"
+	while ip route del default dev "$interface" 2>/dev/null; do :; done
+	for r in $router; do ok "$r" && ip route add default via "$r" dev "$interface" && break; done
+	for d in $dns; do ok "$d" && echo "nameserver $d"; done >/run/rory/.resolv; mv /run/rory/.resolv /run/rory/resolv.conf
+	iptables-legacy -w -F CLIMA && for d in $dns; do ok "$d" && for p in udp tcp; do iptables-legacy -w -A CLIMA -p $p -d "$d" --dport 53 -j ACCEPT; done; done;;
+esac
+exit 0

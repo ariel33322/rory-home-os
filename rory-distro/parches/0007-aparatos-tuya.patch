@@ -1,0 +1,106 @@
+--- device/enlace.c
++++ device/enlace.c
+@@ -20,7 +20,7 @@
+ static const char AB[] = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+ typedef struct { char id[17], nombre[48]; uint8_t k[32]; double ultima; } Lap;
+ typedef struct {
+-    int fd, abierta, reg, saludo, foto, quiere; uint32_t ip; double hasta; char lap[17]; mbedtls_ssl_context s; /* quiere: lo que espera TLS para seguir */
++    int fd, abierta, reg, saludo, foto, luces, quiere; uint32_t ip; double hasta; char lap[17]; mbedtls_ssl_context s; /* quiere: lo que espera TLS para seguir */
+     uint8_t *in; size_t inn; uint8_t out[COLA]; size_t on;
+ } Con;
+ static Con C[ENL_FDS]; static Lap L[ENL_LAPS]; static int nl, listo; static mbedtls_ssl_config cfg; static EnlOps ops;
+@@ -44,9 +44,10 @@
+ static void corta(Con *c) {
+     if (c->fd < 0) return;
+     if (c->abierta) mbedtls_ssl_close_notify(&c->s);
+-    int estaba = c->foto; mbedtls_ssl_free(&c->s); close(c->fd); if (c->in) mbedtls_platform_zeroize(c->in, ENL_MSG + 4); free(c->in); mbedtls_platform_zeroize(c, sizeof *c); c->fd = -1;
++    int estaba = c->foto, luces = c->luces; char lap[17]; memcpy(lap, c->lap, sizeof lap); mbedtls_ssl_free(&c->s); close(c->fd); if (c->in) mbedtls_platform_zeroize(c->in, ENL_MSG + 4); free(c->in); mbedtls_platform_zeroize(c, sizeof *c); c->fd = -1;
+     if (G.c == c) estado("");
+     if (estaba) ops.laptops();
++    if (luces) ops.mensaje(lap, "{\"m\":\"sinluces\"}");
+ }
+ static int guarda(void) {
+     Buf b = { 0 }; char k[65]; buf_f(&b, "{\"version\":1,\"laptops\":[");
+@@ -95,9 +96,10 @@
+             estado(""); ops.laptops();
+         }
+     } else if (!strcmp(m, "hola") && !c->saludo) {
+-        if (json_num(j, "v", 0) == 1) { c->saludo = 1; Lap *l = busca(c->lap); double t = (double)time(NULL); if (l && (t - l->ultima > 3600 || t < l->ultima)) { l->ultima = t; guarda(); } else if (l) l->ultima = t; manda(c, "{\"m\":\"hola\",\"v\":1,\"rory\":\"0.3.0\"}"); e = 0; }
++        if (json_num(j, "v", 0) == 1) { c->saludo = 1; Lap *l = busca(c->lap); double t = (double)time(NULL); if (l && (t - l->ultima > 3600 || t < l->ultima)) { l->ultima = t; guarda(); } else if (l) l->ultima = t; manda(c, "{\"m\":\"hola\",\"v\":1,\"rory\":\"0.3.0\",\"luces\":1}"); e = 0; }
+         else { manda(c, "{\"m\":\"error\",\"motivo\":\"version\"}"); vacia(c); }
+     } else if (c->saludo && !strcmp(m, "latido")) { manda(c, "{\"m\":\"latido\"}"); e = 0; }
++    else if (c->saludo && (!strcmp(m, "luces") || !strcmp(m, "luz_res"))) { if (*m == 'l' && m[3] == 'e') c->luces = 1; e = ops.mensaje(c->lap, s); }
+     else if (c->saludo && !strcmp(m, "monitor")) { if (c->foto) { c->foto = 0; ops.laptops(); } e = 0; } /* la laptop sigue ahí, pero ya no sabe qué pasa con los agentes */
+     else if (c->saludo && (!strcmp(m, "instantanea") || (c->foto && (!strcmp(m, "aviso") || !strcmp(m, "quitar"))))) {
+         e = ops.mensaje(c->lap, s); if (!e && !c->foto) { c->foto = 1; ops.laptops(); }
+--- device/enlace.h
++++ device/enlace.h
+@@ -1,5 +1,6 @@
+ /* Enlace cifrado con las laptops registradas: TLS 1.3 con una clave propia por laptop (PSK-ECDHE).
+- * Solo recibe avisos y devuelve «mostrado» y «leído». No hay mensajes para aprobar ni ejecutar nada. */
++ * Recibe avisos y devuelve «mostrado» y «leído». Con «luces», también la lista de aparatos de la casa, y devuelve órdenes para
++ * ellos (encender, apagar, brillo y color). No hay mensajes para aprobar ni ejecutar nada. */
+ #ifndef ENLACE_H
+ #define ENLACE_H
+ #include "../engine/json.h"
+@@ -8,7 +9,7 @@
+ enum { ENL_FDS = 6, ENL_LAPS = 4, ENL_MSG = 16 * 1024 };
+ typedef struct {
+     void (*laptops)(void);                                                          /* cambió la lista o quién está conectado */
+-    int (*mensaje)(const char *lap, const char *json);                              /* 0 si se entendió */
++    int (*mensaje)(const char *lap, const char *json);                              /* 0 si se entendió; «sinluces»: esa laptop se fue y ya no hay quien maneje los aparatos */
+     void (*registro)(const char *estado, const char *codigo, const char *nombre);   /* estado: "", codigo, confirmar, guardando */
+     int (*guardar)(const char *json, size_t n);                                     /* 0 si quedó escrito */
+     void (*fallo)(uint32_t ip, double now);                                         /* alguien sin la clave */
+--- engine/ui.c
++++ engine/ui.c
+@@ -116,7 +116,8 @@
+ static const char *dias[] = { "domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado" }, *meses[] = { "enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre" };
+ static const char *dcor[] = { "DOM", "LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB" }, *mcor[] = { "ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC" };
+ static const char *dcap[] = { "Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado" };
+-static int lights_on(Rory *r) { int n = 0; for (int i = 0; i < r->nlights; i++) n += r->lights[i].on; return n; }
++static int es_luz(const Light *l) { return strcmp(l->kind, "plug") != 0; } /* un enchufe puede ser el refrigerador: no cuenta como luz ni se apaga con ellas */
++static int lights_on(Rory *r) { int n = 0; for (int i = 0; i < r->nlights; i++) n += r->lights[i].on && es_luz(&r->lights[i]); return n; }
+ 
+ /* ---------- fondo y elementos de inicio ---------- */
+ static void draw_wall(Rory *r) {
+@@ -271,7 +272,7 @@
+ static void set_edit(Rory *r, int on) { r->edit = on; if (!on) r->sel = -1; r->dock.to = 0; r->dockedit = 0; r->sheet.to = 0; r->base_dirty = 1; dirty(r); }
+ static void select_el(Rory *r, int i) { if (r->sel == i) return; r->sel = i; event(r, "{\"ev\":\"select\",\"id\":\"%s\"}", i >= 0 ? r->cfg.el[i].id : ""); dirty(r); }
+ static void light_event(Rory *r, Light *l) { Buf b = { 0 }; buf_q(&b, l->id); event(r, "{\"ev\":\"light\",\"id\":%s,\"on\":%s,\"bri\":%d,\"color\":\"#%06X\"}", b.p, l->on ? "true" : "false", (int)(l->bri * 100 + .5f), l->color & 0xffffff); free(b.p); r->base_dirty = r->dirty = 1; }
+-static void tap_light(Rory *r, int i) { Light *l = &r->lights[i]; r->light = i; if (!l->ok) { toast(r, "Esta luz no responde"); return; } l->on = !l->on; light_event(r, l); }
++static void tap_light(Rory *r, int i) { Light *l = &r->lights[i]; r->light = i; if (!l->ok) { toast(r, es_luz(l) ? "Esta luz no responde" : "Este aparato no responde"); return; } l->on = !l->on; light_event(r, l); }
+ static void pick_light(Rory *r, int i) { r->light = i; dirty(r); }
+ static void set_bri(Rory *r, int i, float v, int done) { Light *l = &r->lights[i]; l->bri = CL(v, .01f, 1); l->on = 1; dirty(r); if (done) light_event(r, l); }
+ static const uint32_t hues[] = { 0xffffd9a0, 0xfffff1dc, 0xffe3efff, 0xffff5a5a, 0xffff9f45, 0xff5fd38a, 0xff4fa8ff, 0xff9a6bff, 0xffff6fb5 };
+@@ -314,7 +315,7 @@
+         } else if (a == O_EXIT) event(r, "{\"ev\":\"exit\"}");
+         else if (a == O_EDIT) { go_home(r, 0); set_edit(r, 1); }
+         else if (a == O_WARM) r->warm = !r->warm;
+-        else if (a == O_ALLOFF) { for (int i = 0; i < r->nlights; i++) if (r->lights[i].on) { r->lights[i].on = 0; light_event(r, &r->lights[i]); } toast(r, "Luces apagadas"); }
++        else if (a == O_ALLOFF) { for (int i = 0; i < r->nlights; i++) if (r->lights[i].on && es_luz(&r->lights[i])) { r->lights[i].on = 0; light_event(r, &r->lights[i]); } toast(r, "Luces apagadas"); }
+         else if (a == O_SETTINGS) open_app(r, APP_SETTINGS);
+         dirty(r); return;
+     }
+@@ -396,10 +397,10 @@
+     r->g.clip = o; r->smax = MAX(0, total - (y1 - y0));
+     if (st >= 0) { float px = x; for (int i = 0; i < r->ai.nchips; i++) { float bw = txt_w(r, r->ai.chips[i], 500, 16) + 34; if (px + bw > W - 24) break; button(r, px, 408, bw, 42, r->ai.chips[i], 0, 0, ask, i); px += bw + 10; } }
+ }
+-static uint32_t light_icon(Light *l) { return !strcmp(l->kind, "lamp") ? 0xF06B5 : !strcmp(l->kind, "ceiling") ? 0xF0769 : !strcmp(l->kind, "floor") ? 0xF08DD : !strcmp(l->kind, "strip") ? 0xF1051 : 0xF0335; }
++static uint32_t light_icon(Light *l) { return !es_luz(l) ? 0xF06A5 : !strcmp(l->kind, "lamp") ? 0xF06B5 : !strcmp(l->kind, "ceiling") ? 0xF0769 : !strcmp(l->kind, "floor") ? 0xF08DD : !strcmp(l->kind, "strip") ? 0xF1051 : 0xF0335; }
+ static void app_lights(Rory *r) {
+     Gfx *g = &r->g; Th t = th(r); header(r, "Iluminación", r->lights_demo ? "Demostración" : NULL);
+-    if (!r->lights_ok || !r->nlights) { empty(r, 0xF0336, r->lights_ok ? "Aún no hay luces" : "Luces sin conexión", "Vincula tus luces Tuya desde Rory Home Studio. Tus automatizaciones no se modifican."); return; }
++    if (!r->lights_ok || !r->nlights) { empty(r, 0xF0336, r->lights_ok ? "Aún no hay aparatos" : "Aparatos sin conexión", r->lights_ok ? "Vincula los tuyos en la laptop con «rory-tuya vincular»." : "La laptop que los maneja no está conectada. Tus automatizaciones siguen igual."); return; }
+     float x = 32; for (int i = 0; i <= r->nrooms; i++) { const char *n = i ? r->rooms[i - 1] : "Todas"; float bw = txt_w(r, n, 500, 16) + 34; if (x + bw > 640) break; button(r, x, 80, bw, 40, n, 0, i == r->room, pick_room, i); x += bw + 8; }
+     float y0 = 132, y1 = r->nscenes ? 394 : 456, cw = 196, ch = 84, gap = 10; Clip o = clip(r, 24, y0, 624, y1 - y0); int k = 0;
+     for (int i = 0; i < r->nlights; i++) {
+@@ -408,7 +409,7 @@
+         uint32_t lc = l->can_color ? l->color : 0xffffcf7d;
+         g_rrect(g, cx, cy, cw, ch, r->cfg.corner, l->on ? t.card2 : t.card); if (l->on) g_rrect(g, cx, cy, MAX(2 * r->cfg.corner, cw * (l->can_bri ? l->bri : 1)), ch, r->cfg.corner, rgba(lc, r->cfg.dark ? .2f : .34f)); if (i == r->light) g_stroke(g, cx, cy, cw, ch, r->cfg.corner, 2, t.accent);
+         g_rrect(g, cx + 12, cy + 20, 44, 44, 22, l->on ? lc : t.card2); g_icon(g, cx + 34, cy + 42, light_icon(l), 24, l->on ? (luma(lc) > .5f ? 0xff2a2115 : 0xffffffff) : t.sub);
+-        txt(r, cx + 66, cy + 32, A_LEFT, l->name, 600, 16, cw - 76, t.text); if (!l->ok) strcpy(b, "No responde"); else if (!l->on) strcpy(b, "Apagada"); else if (l->can_bri) snprintf(b, sizeof b, "%.0f %%", l->bri * 100); else strcpy(b, "Encendida"); txt(r, cx + 66, cy + 55, A_LEFT, b, 400, 14, 0, t.sub);
++        txt(r, cx + 66, cy + 32, A_LEFT, l->name, 600, 16, cw - 76, t.text); if (!l->ok) strcpy(b, "No responde"); else if (!l->on) strcpy(b, es_luz(l) ? "Apagada" : "Apagado"); else if (l->can_bri) snprintf(b, sizeof b, "%.0f %%", l->bri * 100); else strcpy(b, es_luz(l) ? "Encendida" : "Encendido"); txt(r, cx + 66, cy + 55, A_LEFT, b, 400, 14, 0, t.sub);
+         hot(r, cx, cy, cw, ch, pick_light, i); hot(r, cx, cy, 62, ch, tap_light, i);
+     }
+     r->g.clip = o; r->smax = MAX(0, (k + 2) / 3 * (ch + gap) - (y1 - y0));

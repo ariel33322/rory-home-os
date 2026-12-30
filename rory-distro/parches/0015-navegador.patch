@@ -1,0 +1,79 @@
+--- engine/config.h
++++ engine/config.h
+@@ -5,7 +5,7 @@
+ #define MAX_EL 16
+ #define MAX_DOCK 8
+ enum { E_CLOCK, E_DATE, E_WEATHER, E_FORECAST, E_TEXT, E_LIGHTS, E_VOICE, E_TYPES };
+-enum { APP_ASSISTANT, APP_LIGHTS, APP_MEDIA, APP_WEATHER, APP_CLOCK, APP_SETTINGS, APP_ALARMS, APP_TIMERS, APP_COUNT };
++enum { APP_ASSISTANT, APP_LIGHTS, APP_MEDIA, APP_WEATHER, APP_CLOCK, APP_SETTINGS, APP_ALARMS, APP_TIMERS, APP_YOUTUBE, APP_COUNT };
+ enum { IC_COLOR, IC_GLASS, IC_PLAIN, IC_STYLES };
+ enum { MO_SMOOTH, MO_ELASTIC, MO_NONE, MO_STYLES };
+ typedef struct {
+@@ -18,7 +18,7 @@
+     int dark; uint32_t accent; int font, outline, icons; float glass, corner;
+     struct { int kind; /* 0 escena, 1 imagen, 2 color */ char scene[24], image[96]; uint32_t color; float dim, blur; int animated; } wall;
+     El el[MAX_EL]; int nel;
+-    struct { int items[MAX_DOCK], n; float size, opacity, corner, margin, hide; int pos, labels, boton; } dock;
++    struct { int items[MAX_DOCK], n; float size, opacity, corner, margin, hide; int pos, labels, boton, nav; } dock;
+     struct { int style; float speed; } motion;
+ } Config;
+ extern const char *el_types[], *el_names[], *app_ids[], *app_names[], *font_ids[], *font_names[], *icon_styles[], *motion_ids[], *aligns[];
+--- engine/config.c
++++ engine/config.c
+@@ -6,10 +6,10 @@
+ 
+ const char *el_types[] = { "clock", "date", "weather", "forecast", "text", "lights", "voice" };
+ const char *el_names[] = { "Reloj", "Fecha", "Clima", "Pronóstico", "Texto", "Luces", "Hablar" };
+-const char *app_ids[] = { "assistant", "lights", "media", "weather", "clock", "settings", "alarms", "timers" };
+-const char *app_names[] = { "Rory", "Iluminación", "Multimedia", "Clima", "Reloj", "Ajustes", "Alarmas", "Temporizadores" };
+-const uint32_t app_icons[][2] = { { 0xF1719, 0xF171A }, { 0xF0335, 0xF0336 }, { 0xF0386, 0xF0AD4 }, { 0xF015F, 0xF0163 }, { 0xF0020, 0xF13AB }, { 0xF0493, 0xF08BB }, { 0xF078E, 0xF009C }, { 0xF13AB, 0xF051B } };
+-const uint32_t app_colors[] = { 0xffd8445f, 0xffe9a23b, 0xff8b5cf6, 0xff3b9ee0, 0xff2fa58a, 0xff69717f, 0xffe0674a, 0xff5b7fe0 };
++const char *app_ids[] = { "assistant", "lights", "media", "weather", "clock", "settings", "alarms", "timers", "youtube" };
++const char *app_names[] = { "Rory", "Iluminación", "Multimedia", "Clima", "Reloj", "Ajustes", "Alarmas", "Temporizadores", "YouTube" };
++const uint32_t app_icons[][2] = { { 0xF1719, 0xF171A }, { 0xF0335, 0xF0336 }, { 0xF0386, 0xF0AD4 }, { 0xF015F, 0xF0163 }, { 0xF0020, 0xF13AB }, { 0xF0493, 0xF08BB }, { 0xF078E, 0xF009C }, { 0xF13AB, 0xF051B }, { 0xF05C3, 0xF05C3 } };
++const uint32_t app_colors[] = { 0xffd8445f, 0xffe9a23b, 0xff8b5cf6, 0xff3b9ee0, 0xff2fa58a, 0xff69717f, 0xffe0674a, 0xff5b7fe0, 0xffe02f2f };
+ const char *font_ids[] = { "adwaita", "cantarell", "fira", "serif", "mono" };
+ const char *font_names[] = { "Adwaita Sans", "Cantarell", "Fira Sans", "Noto Serif Display", "Adwaita Mono" };
+ const char *icon_styles[] = { "color", "cristal", "plano" };
+@@ -43,7 +43,7 @@
+     el_default(&c->el[1], E_DATE); c->el[1].y = 308; c->el[1].opacity = .92f;
+     el_default(&c->el[2], E_WEATHER); c->el[2].x = 924; c->el[2].y = 48; c->el[2].size = 34; c->el[2].align = A_RIGHT;
+     el_default(&c->el[3], E_VOICE); c->el[3].x = 864; c->el[3].y = 421;
+-    c->dock.n = 6; c->dock.items[0] = APP_ASSISTANT; c->dock.items[1] = APP_LIGHTS; c->dock.items[2] = APP_MEDIA; c->dock.items[3] = APP_WEATHER; c->dock.items[4] = APP_CLOCK; c->dock.items[5] = APP_SETTINGS;
++    c->dock.n = 7; c->dock.items[0] = APP_ASSISTANT; c->dock.items[1] = APP_LIGHTS; c->dock.items[2] = APP_MEDIA; c->dock.items[3] = APP_WEATHER; c->dock.items[4] = APP_CLOCK; c->dock.items[5] = APP_SETTINGS; c->dock.items[6] = APP_YOUTUBE;
+     c->dock.size = 68; c->dock.opacity = .5f; c->dock.corner = 30; c->dock.margin = 14; c->dock.hide = 6; c->dock.pos = A_CENTER; c->dock.labels = 1;
+     c->motion.speed = 1;
+ }
+@@ -93,6 +93,12 @@
+     c->dock.size = num(d, "size", c->dock.size, 48, 96); c->dock.opacity = num(d, "opacity", c->dock.opacity, 0, 1);
+     c->dock.corner = num(d, "corner", c->dock.corner, 0, 60); c->dock.margin = num(d, "margin", c->dock.margin, 0, 60);
+     c->dock.hide = num(d, "hide_after", c->dock.hide, 0, 60); c->dock.pos = find(aligns, 3, json_str(d, "position", NULL), c->dock.pos);
++    c->dock.nav = (int)json_num(d, "nav", 0) != 0;
++    if (!c->dock.nav) { /* un diseño anterior a la 0.3.0: YouTube se añade una vez, si cabe; quitarlo después se respeta */
++        int ya = 0; for (int i = 0; i < c->dock.n; i++) ya |= c->dock.items[i] == APP_YOUTUBE;
++        if (!ya && c->dock.n < MAX_DOCK) c->dock.items[c->dock.n++] = APP_YOUTUBE;
++        c->dock.nav = 1;
++    }
+     c->dock.boton = (int)json_num(d, "boton_voz", 0);
+     if (c->dock.boton < 0 || c->dock.boton > 3) c->dock.boton = 0;
+     {
+@@ -125,6 +131,6 @@
+         buf_q(b, e->text); buf_f(b, "}");
+     }
+     buf_f(b, "],\"dock\":{\"items\":["); for (int i = 0; i < c->dock.n; i++) buf_f(b, "%s\"%s\"", i ? "," : "", app_ids[c->dock.items[i]]);
+-    buf_f(b, "],\"size\":%.4g,\"opacity\":%.3g,\"corner\":%.4g,\"margin\":%.4g,\"hide_after\":%.3g,\"position\":\"%s\",\"labels\":%s,\"boton_voz\":%d}", c->dock.size, c->dock.opacity, c->dock.corner, c->dock.margin, c->dock.hide, aligns[c->dock.pos], B(c->dock.labels), c->dock.boton);
++    buf_f(b, "],\"size\":%.4g,\"opacity\":%.3g,\"corner\":%.4g,\"margin\":%.4g,\"hide_after\":%.3g,\"position\":\"%s\",\"labels\":%s,\"boton_voz\":%d,\"nav\":1}", c->dock.size, c->dock.opacity, c->dock.corner, c->dock.margin, c->dock.hide, aligns[c->dock.pos], B(c->dock.labels), c->dock.boton);
+     buf_f(b, ",\"motion\":{\"style\":\"%s\",\"speed\":%.3g}}", motion_ids[c->motion.style], c->motion.speed);
+ }
+--- engine/ui.c
++++ engine/ui.c
+@@ -291,7 +291,8 @@
+     *st = c->dock.size + gap; *w = MAX(1, n) * *st - gap + 2 * pad + 8; *h = c->dock.size + 2 * pad + (c->dock.labels ? 18 : 0);
+     *x = c->dock.pos == A_LEFT ? 24 : c->dock.pos == A_RIGHT ? W - 24 - *w : (W - *w) / 2; *y = H - (*h + c->dock.margin) * r->dock.v;
+ }
+-static void open_app(Rory *r, int app) { /* Alarmas y Temporizadores son accesos a las pestañas de Reloj */
++static void open_app(Rory *r, int app) { /* Alarmas y Temporizadores son accesos a las pestañas de Reloj; YouTube no lo dibuja el motor: lo abre rory-shell */
++    if (app == APP_YOUTUBE) { wf_cierra(r); r->ctl.to = r->sheet.to = 0; r->dockedit = 0; event(r, "{\"ev\":\"nav\",\"op\":\"abre\"}"); dirty(r); return; }
+     float x, y, w, h, st; dock_geom(r, &x, &y, &w, &h, &st); int k = -1; for (int i = 0; i < r->cfg.dock.n; i++) if (r->cfg.dock.items[i] == app) k = i;
+     r->from[2] = r->cfg.dock.size; r->from[0] = W / 2.f; r->from[1] = H / 2.f;
+     if (k >= 0 && r->dock.v > .3f) { r->from[0] = x + 18 + k * st + r->cfg.dock.size / 2; r->from[1] = y + 14 + r->cfg.dock.size / 2; }

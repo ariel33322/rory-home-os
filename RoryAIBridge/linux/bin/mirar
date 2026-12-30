@@ -1,0 +1,9 @@
+#!/usr/bin/python3 -I
+"""Ejecuta una orden de bash que solo mira: ve los proyectos de la persona en solo lectura, sin red, sin escritorio, sin equipo y sin claves.
+Lo que escriba en /tmp desaparece al terminar. Armidel la deja pasar sin preguntar porque aquí dentro no puede cambiar nada. Uso: mirar 'orden'"""
+import os, sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1])); sys.dont_write_bytecode = True
+import native
+if len(sys.argv) != 2: sys.exit("Uso: mirar 'orden'")
+os.execvp('bwrap', native.look(sys.argv[1], os.path.realpath(os.getcwd())))

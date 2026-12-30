@@ -1,0 +1,60 @@
+--- device/enlace.c
++++ device/enlace.c
+@@ -23,6 +23,7 @@
+     int fd, abierta, reg, saludo, foto, luces, quiere; uint32_t ip; double hasta; char lap[17]; mbedtls_ssl_context s; /* quiere: lo que espera TLS para seguir */
+     uint8_t *in; size_t inn; uint8_t out[COLA]; size_t on;
+ } Con;
++static int propias; /* el Echo ya maneja sus aparatos */
+ static Con C[ENL_FDS]; static Lap L[ENL_LAPS]; static int nl, listo; static mbedtls_ssl_config cfg; static EnlOps ops;
+ static struct { char estado[12], codigo[16], nombre[48]; uint8_t psk[32]; double hasta; int fallos, usado; Con *c; Lap nueva; } G;
+ 
+@@ -96,10 +97,11 @@
+             estado(""); ops.laptops();
+         }
+     } else if (!strcmp(m, "hola") && !c->saludo) {
+-        if (json_num(j, "v", 0) == 1) { c->saludo = 1; Lap *l = busca(c->lap); double t = (double)time(NULL); if (l && (t - l->ultima > 3600 || t < l->ultima)) { l->ultima = t; guarda(); } else if (l) l->ultima = t; manda(c, "{\"m\":\"hola\",\"v\":1,\"rory\":\"0.3.0\",\"luces\":1}"); e = 0; }
++        if (json_num(j, "v", 0) == 1) { c->saludo = 1; Lap *l = busca(c->lap); double t = (double)time(NULL); if (l && (t - l->ultima > 3600 || t < l->ultima)) { l->ultima = t; guarda(); } else if (l) l->ultima = t; manda(c, propias ? "{\"m\":\"hola\",\"v\":1,\"rory\":\"0.3.0\",\"luces\":0,\"tuya\":1}" : "{\"m\":\"hola\",\"v\":1,\"rory\":\"0.3.0\",\"luces\":1,\"tuya\":1}"); e = 0; }
+         else { manda(c, "{\"m\":\"error\",\"motivo\":\"version\"}"); vacia(c); }
+     } else if (c->saludo && !strcmp(m, "latido")) { manda(c, "{\"m\":\"latido\"}"); e = 0; }
+     else if (c->saludo && (!strcmp(m, "luces") || !strcmp(m, "luz_res"))) { if (*m == 'l' && m[3] == 'e') c->luces = 1; e = ops.mensaje(c->lap, s); }
++    else if (c->saludo && !strcmp(m, "tuya")) e = ops.mensaje(c->lap, s); /* la lista de aparatos con sus claves: entra y no vuelve a salir */
+     else if (c->saludo && !strcmp(m, "monitor")) { if (c->foto) { c->foto = 0; ops.laptops(); } e = 0; } /* la laptop sigue ahí, pero ya no sabe qué pasa con los agentes */
+     else if (c->saludo && (!strcmp(m, "instantanea") || (c->foto && (!strcmp(m, "aviso") || !strcmp(m, "quitar"))))) {
+         e = ops.mensaje(c->lap, s); if (!e && !c->foto) { c->foto = 1; ops.laptops(); }
+@@ -116,6 +118,7 @@
+         if (c->inn < n + 4) continue;
+         if (memchr(c->in + 4, 0, n)) return -1;
+         c->in[n + 4] = 0; c->inn = 0; c->hasta = now + VIVO_MS; if (recibe(c, (char *)c->in + 4, now)) { fprintf(stderr, "enlace: mensaje no válido; se corta\n"); return -1; }
++        if (c->fd >= 0) mbedtls_platform_zeroize(c->in, n + 4);
+         if (c->fd < 0) return 0;
+     }
+     return -1;
+@@ -140,6 +143,7 @@
+     for (int i = 0; i < ENL_FDS; i++) if (C[i].fd >= 0) { Con *c = &C[i]; if (c->abierta && c->on && vacia(c)) corta(c); else if (now > c->hasta && G.c != c) corta(c); else if (c->reg && c->abierta && c->saludo && G.c != c && !c->on) corta(c); }
+     if (*G.estado && now > G.hasta) { Con *c = G.c; if (c) corta(c); else estado(""); }
+ }
++void enl_propias(int si) { propias = si; }
+ void enl_enviar(const char *lap, const char *json) { for (int i = 0; i < ENL_FDS; i++) if (C[i].fd >= 0 && C[i].abierta && C[i].saludo && !C[i].reg && !strcmp(C[i].lap, lap)) manda(&C[i], json); }
+ void enl_quitar(const char *lap) {
+     for (int i = 0; i < nl; i++) if (!strcmp(L[i].id, lap)) { memmove(&L[i], &L[i + 1], (size_t)(nl - i - 1) * sizeof *L); mbedtls_platform_zeroize(&L[--nl], sizeof *L); guarda(); }
+--- device/enlace.h
++++ device/enlace.h
+@@ -18,6 +18,7 @@
+ void enl_acepta(int fd, uint32_t ip, double now);   /* el descriptor pasa a ser del enlace */
+ int enl_fds(struct pollfd *p);
+ void enl_run(const struct pollfd *p, int n, double now);
++void enl_propias(int si);                                                           /* 1: el Echo maneja sus aparatos y no los pide a las laptops */
+ void enl_enviar(const char *lap, const char *json);
+ void enl_quitar(const char *lap);                   /* olvida la clave y corta la conexión */
+ void enl_registro(const char *op, double now);      /* abrir, cancelar, permitir, rechazar */
+--- engine/ui.c
++++ engine/ui.c
+@@ -402,7 +402,7 @@
+ static uint32_t light_icon(Light *l) { return !es_luz(l) ? 0xF06A5 : !strcmp(l->kind, "lamp") ? 0xF06B5 : !strcmp(l->kind, "ceiling") ? 0xF0769 : !strcmp(l->kind, "floor") ? 0xF08DD : !strcmp(l->kind, "strip") ? 0xF1051 : 0xF0335; }
+ static void app_lights(Rory *r) {
+     Gfx *g = &r->g; Th t = th(r); header(r, "Iluminación", r->lights_demo ? "Demostración" : NULL);
+-    if (!r->lights_ok || !r->nlights) { empty(r, 0xF0336, r->lights_ok ? "Aún no hay aparatos" : "Aparatos sin conexión", r->lights_ok ? "Vincula los tuyos en la laptop con «rory-tuya vincular»." : "La laptop que los maneja no está conectada. Tus automatizaciones siguen igual."); return; }
++    if (!r->lights_ok || !r->nlights) { empty(r, 0xF0336, r->lights_ok ? "Aún no hay aparatos" : "Aparatos sin conexión", r->lights_ok ? "Pásalos una sola vez desde la laptop con «rory-enlace-echo aparatos»." : "Ahora no se pueden manejar. Tus automatizaciones siguen igual."); return; }
+     float x = 32; for (int i = 0; i <= r->nrooms; i++) { const char *n = i ? r->rooms[i - 1] : "Todas"; float bw = txt_w(r, n, 500, 16) + 34; if (x + bw > 640) break; button(r, x, 80, bw, 40, n, 0, i == r->room, pick_room, i); x += bw + 8; }
+     float y0 = 132, y1 = r->nscenes ? 394 : 456, cw = 196, ch = 84, gap = 10; Clip o = clip(r, 24, y0, 624, y1 - y0); int k = 0;
+     for (int i = 0; i < r->nlights; i++) {

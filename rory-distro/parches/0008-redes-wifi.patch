@@ -1,0 +1,120 @@
+--- engine/ui.c
++++ engine/ui.c
+@@ -4,6 +4,7 @@
+ #include "config.h"
+ #include "avisos.h"
+ #include "reloj.h"
++#include "redes.h"
+ #include <locale.h>
+ #include <stdarg.h>
+ #include <math.h>
+@@ -20,7 +21,7 @@
+ #define CTL_H 318
+ #define HOLD_MS 480
+ #define APP_AVISOS APP_COUNT /* el historial se abre como una aplicación, pero no va en el dock */
+-#define PAGES 9
++#define PAGES 10
+ 
+ typedef struct { float v, vel, to; } Anim;
+ typedef void (*Fn)(Rory *, int);
+@@ -52,7 +53,7 @@
+     Anim osd, osdv; double osd_t; int micro; /* indicador de volumen; micro: micrófonos cortados con el botón */
+     /* datos de los servicios */
+     struct { int ok, demo; float t, hi, lo, hum, wind; char icon[16], desc[40], place[64], motivo[96]; double cuando; int estado, sinred, edad; Cast h[8], d[6]; int nh, nd; } wx;
+-    UiReloj rj; double epoca;
++    UiReloj rj; double epoca; UiRedes wf;
+     Light lights[MAX_LIGHTS]; int nlights, lights_ok, lights_demo; char rooms[8][32]; int nrooms;
+     struct { char id[32], name[32], icon[16]; } scenes[8]; int nscenes;
+     struct { int online, demo, state; char detail[120]; Msg m[MAX_MSG]; int n; char chips[4][48]; int nchips; } ai;
+@@ -254,7 +255,8 @@
+ }
+ 
+ /* ---------- acciones ---------- */
+-static void go_home(Rory *r, int a) { (void)a; r->app.to = 0; r->sheet.to = r->ctl.to = 0; r->dockedit = 0; dirty(r); }
++static void wf_cierra(Rory *r); static void wf_opt(Rory *r, int a); static void wf_tecla(Rory *r, int a);
++static void go_home(Rory *r, int a) { (void)a; wf_cierra(r); r->app.to = 0; r->sheet.to = r->ctl.to = 0; r->dockedit = 0; dirty(r); }
+ static void dock_geom(Rory *r, float *x, float *y, float *w, float *h, float *st) {
+     Config *c = &r->cfg; int n = c->dock.n + (r->dockedit && c->dock.n < APP_COUNT); float gap = 18, pad = 14;
+     *st = c->dock.size + gap; *w = MAX(1, n) * *st - gap + 2 * pad + 8; *h = c->dock.size + 2 * pad + (c->dock.labels ? 18 : 0);
+@@ -266,7 +268,7 @@
+     if (k >= 0 && r->dock.v > .3f) { r->from[0] = x + 18 + k * st + r->cfg.dock.size / 2; r->from[1] = y + 14 + r->cfg.dock.size / 2; }
+     if (app == APP_ALARMS || app == APP_TIMERS) { r->rj.edita = 0; r->rj.pest = app == APP_TIMERS; app = APP_CLOCK; }
+     if (app == APP_WEATHER) event(r, "{\"ev\":\"clima\",\"op\":\"mira\"}"); /* al abrirlo se comprueba la conexión */
+-    r->appid = app; r->app.v = r->app.vel = 0; r->app.to = 1; r->ctl.to = 0; r->dockedit = 0; r->edit = 0; r->base_dirty = 1; r->scroll[app] = 0; dirty(r);
++    wf_cierra(r); r->appid = app; r->app.v = r->app.vel = 0; r->app.to = 1; r->ctl.to = 0; r->dockedit = 0; r->edit = 0; r->base_dirty = 1; r->scroll[app] = 0; dirty(r);
+     event(r, "{\"ev\":\"app\",\"id\":\"%s\"}", app == APP_AVISOS ? "avisos" : app_ids[app]);
+ }
+ static void set_edit(Rory *r, int on) { r->edit = on; if (!on) r->sel = -1; r->dock.to = 0; r->dockedit = 0; r->sheet.to = 0; r->base_dirty = 1; dirty(r); }
+@@ -307,7 +309,7 @@
+     else if (a >= O_DPOS && a < O_DPOS + 3) c->dock.pos = a - O_DPOS;
+     else if (a >= O_MOTION && a < O_MOTION + 3) c->motion.style = a - O_MOTION;
+     else {
+-        if (a >= O_PAGE && a < O_PAGE + PAGES) { r->page = a - O_PAGE; r->scroll[APP_SETTINGS] = 0; }
++        if (a >= O_PAGE && a < O_PAGE + PAGES) { r->page = a - O_PAGE; r->scroll[APP_SETTINGS] = 0; wf_cierra(r); }
+         else if (a == O_DEDIT) { go_home(r, 0); r->dock.to = 1; r->dockedit = 1; }
+         else if (a == O_RESET) {
+             if (r->confirm && r->now - r->confirm_t < 4000) { r->confirm = 0; config_default(c); r->wall_dirty = 1; toast(r, "Diseño original restaurado"); changed(r, 0); }
+@@ -539,11 +541,12 @@
+ }
+ static float row(Rory *r, float *y, const char *s) { Th t = th(r); float c = *y + 28; txt(r, 320, c, A_LEFT, s, 500, 17, 0, t.text); *y += 58; return c; }
+ #include "reloj_ui.h"
++#include "redes_ui.h"
+ static void app_settings(Rory *r) {
+     Gfx *g = &r->g; Th t = th(r); Config *c = &r->cfg; header(r, "Ajustes", NULL); El *k = clock_el(r);
+-    static const char *pg[] = { "Apariencia", "Fondo", "Reloj", "Dock", "Animaciones", "Rory Studio", "Sistema", "Avisos", "Clima" }; static const uint32_t pi[] = { 0xF03D8, 0xF02E9, 0xF0150, 0xF10A9, 0xF093A, 0xF0339, 0xF02FD, 0xF009A, 0xF0595 };
+-    static const int orden[] = { 0, 1, 2, 3, 4, 8, 7, 5, 6 };
+-    for (int q = 0; q < PAGES; q++) { int i = orden[q]; float y = 80 + q * 41.5f; if (i == r->page) g_rrect(g, 24, y, 246, 40, MIN(18, c->corner), t.card2); g_icon(g, 50, y + 20, pi[i], 24, i == r->page ? t.accent : t.sub); txt(r, 76, y + 20, A_LEFT, pg[i], i == r->page ? 600 : 500, 17, 0, t.text); hot(r, 24, y, 246, 41.5f, opt, O_PAGE + i); }
++    static const char *pg[] = { "Apariencia", "Fondo", "Reloj", "Dock", "Animaciones", "Rory Studio", "Sistema", "Avisos", "Clima", "Redes Wi-Fi" }; static const uint32_t pi[] = { 0xF03D8, 0xF02E9, 0xF0150, 0xF10A9, 0xF093A, 0xF0339, 0xF02FD, 0xF009A, 0xF0595, 0xF05A9 };
++    static const int orden[] = { 9, 0, 1, 2, 3, 4, 8, 7, 5, 6 };
++    for (int q = 0; q < PAGES; q++) { int i = orden[q]; float y = 80 + q * 37.4f - 1; if (i == r->page) g_rrect(g, 24, y, 246, 36, MIN(18, c->corner), t.card2); g_icon(g, 50, y + 18, pi[i], 24, i == r->page ? t.accent : t.sub); txt(r, 76, y + 18, A_LEFT, pg[i], i == r->page ? 600 : 500, 17, 0, t.text); hot(r, 24, y, 246, 37.4f, opt, O_PAGE + i); }
+     g_rrect(g, 290, 80, W - 290 - 24, 374, c->corner, t.card); Clip o = clip(r, 290, 82, W - 314, 370); float y = 88 - r->scroll[APP_SETTINGS], y0 = y, cy, rx = W - 48, sw = 330;
+     switch (r->page) {
+     case 0:
+@@ -588,12 +591,13 @@
+         y = y0; break;
+     case 8: clima_ajustes(r, &y); break;
+     case 7: page_avisos(r, &y, rx, sw); break;
++    case PAG_REDES: page_redes(r, &y, rx); break;
+     }
+     r->g.clip = o; r->smax = MAX(0, y - y0 + 16 - 370);
+ }
+ static void draw_app(Rory *r) {
+     Th t = th(r); r->smax = 0; g_glass(&r->g, 0, 0, W, H, 0, rgba(t.tint, r->cfg.dark ? .74f : .7f));
+-    switch (r->appid) { case APP_ASSISTANT: app_assistant(r); break; case APP_LIGHTS: app_lights(r); break; case APP_MEDIA: app_media(r); break; case APP_WEATHER: app_weather(r); break; case APP_CLOCK: app_reloj(r); break; case APP_AVISOS: app_avisos(r); break; default: app_settings(r); }
++    switch (r->appid) { case APP_ASSISTANT: app_assistant(r); break; case APP_LIGHTS: app_lights(r); break; case APP_MEDIA: app_media(r); break; case APP_WEATHER: app_weather(r); break; case APP_CLOCK: app_reloj(r); break; case APP_AVISOS: app_avisos(r); break; default: if (r->page == PAG_REDES && r->wf.tecl) wf_teclado(r); else app_settings(r); }
+     g_rrect(&r->g, W / 2.f - 62, H - 12, 124, 5, 2.5f, rgba(t.text, .55f));
+ }
+ 
+@@ -603,7 +607,7 @@
+     Gfx *g = &r->g; Th t = th(r); g_rrect(g, 0, 0, W, H, 0, rgba(0, .45f * MIN(1, p)));
+     float w = 760, x = (W - w) / 2, y = -CTL_H - 12 + (CTL_H + 28) * p; char b[64]; g_shadow(g, x, y, w, CTL_H, r->cfg.corner + 8, 26, .4f); g_glass(g, x, y, w, CTL_H, r->cfg.corner + 8, t.tint); g_stroke(g, x, y, w, CTL_H, r->cfg.corner + 8, 1, t.line);
+     snprintf(b, sizeof b, "%02d:%02d", r->tm.tm_hour, r->tm.tm_min); float tw = txt(r, x + 28, y + 36, A_LEFT, b, 600, 22, 0, t.text); snprintf(b, sizeof b, "%s %d de %s", dias[r->tm.tm_wday], r->tm.tm_mday, meses[r->tm.tm_mon]); txt(r, x + 44 + tw, y + 36, A_LEFT, b, 400, 17, 0, t.sub);
+-    g_icon(g, x + w - 40, y + 36, r->sys.wifi ? 0xF05A9 : 0xF05AA, 22, t.text); g_icon(g, x + w - 74, y + 36, r->ai.online ? 0xF1719 : 0xF171A, 22, r->ai.online ? t.accent : t.sub);
++    g_icon(g, x + w - 40, y + 36, r->sys.wifi ? 0xF05A9 : 0xF05AA, 22, t.text); hot(r, x + w - 58, y + 10, 50, 52, wf_opt, WA_ABRE); g_icon(g, x + w - 74, y + 36, r->ai.online ? 0xF1719 : 0xF171A, 22, r->ai.online ? t.accent : t.sub);
+     { int gr, np = av_pendientes(&r->av, &gr), cl = av_callado(&r->av, r->now, &r->tm); g_icon(g, x + w - 112, y + 36, cl ? 0xF009B : 0xF009A, 22, np ? av_color[gr] : t.text); hot(r, x + w - 138, y + 10, 48, 52, av_opt, N_VER); }
+     int non = lights_on(r); struct { const char *n; uint32_t i; int on, a; } k[] = { { "Tema oscuro", 0xF050E, r->cfg.dark, O_MODE }, { "Luz cálida", 0xF059A, r->warm, O_WARM }, { "Apagar luces", non ? 0xF0335 : 0xF0336, non > 0, O_ALLOFF }, { "Editar inicio", 0xF03EB, 0, O_EDIT }, { "Ajustes", 0xF0493, 0, O_SETTINGS }, { "Recuperar", 0xF0450, 0, O_EXIT } };
+     for (int i = 0; i < 6; i++) { float cw = 142, ch = 104, cx = x + 24 + (i % 3) * (cw + 12), cy = y + 68 + (i / 3) * (ch + 12); g_rrect(g, cx, cy, cw, ch, r->cfg.corner, k[i].on ? t.accent : t.card2); if (pressed(r, cx, cy, cw, ch)) g_rrect(g, cx, cy, cw, ch, r->cfg.corner, rgba(t.text, .12f)); g_icon(g, cx + 28, cy + 34, k[i].i, 30, k[i].on ? t.onacc : t.text); txt(r, cx + 16, cy + 78, A_LEFT, k[i].n, 500, 16, cw - 24, k[i].on ? t.onacc : t.text); hot(r, cx, cy, cw, ch, opt, k[i].a); }
+@@ -724,6 +728,7 @@
+     if (r->mode == M_PEND && type == 1 && !r->rj.s.tipo && dx * dx + dy * dy > 100) {
+         int vert = fabsf(dy) > fabsf(dx);
+         if (r->press.slide) r->mode = M_SLIDE;
++        else if (r->press.tap == wf_tecla && !ctl && dx * dx + dy * dy < 1600) {} /* al escribir deprisa el dedo resbala: sigue siendo la misma tecla */
+         else if (ctl) { r->mode = vert && dy < 0 ? M_CTL : M_DEAD; r->start = 1; }
+         else if (sheet || r->edit) r->mode = M_DEAD;
+         else if (r->dockedit) { if (r->press.tap == dock_tap) { r->drag = r->press.arg; r->mode = M_ICON; } else r->mode = M_DEAD; }
+@@ -828,6 +833,7 @@
+     if ((o = json_get(j, "media"))) { r->md.ok = json_bool(o, "ok", 0); r->md.demo = json_bool(o, "demo", 0); r->md.playing = json_bool(o, "playing", 0); STR(r->md.title, o, "title"); STR(r->md.artist, o, "artist"); r->md.pos = json_num(o, "pos", 0); r->md.dur = json_num(o, "dur", 0); r->md.at = r->now; }
+     if ((o = json_get(j, "system"))) { STR(r->sys.code, o, "code"); STR(r->sys.addr, o, "address"); STR(r->sys.peer, o, "peer"); r->sys.wifi = json_bool(o, "wifi", 1); r->volume = CL(json_num(o, "volume", r->volume * 100) / 100, 0, 1); r->brillo = CL(json_num(o, "brillo", r->brillo * 100) / 100, .05, 1); r->sys.voz = json_num(o, "despertar", r->sys.voz) > 0; }
+     if ((o = json_get(j, "reloj"))) rj_datos(r, o);
++    if ((o = json_get(j, "redes"))) wf_datos(r, o);
+     if ((o = json_get(j, "osd"))) r->micro = json_bool(o, "microfono", r->micro);
+     if ((o = json_get(j, "laptops"))) av_laptops(&r->av, o);
+     if ((o = json_get(j, "registro"))) { STR(r->reg.estado, o, "estado"); STR(r->reg.codigo, o, "codigo"); av_limpia(r->reg.nombre, sizeof r->reg.nombre, json_str(o, "nombre", "")); }
+@@ -863,6 +869,7 @@
+         else if (!r->press.w && r->app.to == 0 && r->app.v < .01f && r->ctl.to == 0 && !r->edit && r->dock.to == 0) { set_edit(r, 1); for (int i = 0; i < r->cfg.nel; i++) if (in_el(&r->cfg.el[i], r->sx, r->sy, 8)) { select_el(r, i); r->mode = M_EL; r->offx = r->cfg.el[i].x; r->offy = r->cfg.el[i].y; r->start = 0; } if (r->mode == M_PEND) r->mode = M_DEAD; }
+         else if (!r->press.w && r->dock.to > 0 && !r->dockedit && !r->cfg.dock.n) { r->dockedit = 1; r->mode = M_DEAD; }
+     }
++    wf_paso(r);
+     if (r->osd.to > 0 && r->osd_t < 0) r->osd_t = r->now;
+     if (r->osd.to > 0 && r->now - r->osd_t >= 2000) r->osd.to = 0; /* se va solo dos segundos después del último cambio */
+     r->osdv.to = r->volume; if (r->osd.v <= .001f && r->osd.to == 0) { r->osdv.v = r->volume; r->osdv.vel = 0; }

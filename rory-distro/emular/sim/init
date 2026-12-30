@@ -1,0 +1,10 @@
+#!/bin/busybox.static sh
+# Solo en el emulador: carga los módulos de la máquina virtual y sigue con el init REAL del Echo.
+BB=/bin/busybox.static
+$BB mount -t proc proc /proc; $BB mount -t sysfs sysfs /sys; $BB mount -t devtmpfs dev /dev 2>/dev/null || $BB mount -t tmpfs dev /dev
+while read -r m o; do $BB insmod "/sim/mod/$m" $o 2>/dev/console || echo "sim: falló $m" >/dev/console; [ -e /sim/cronometro ] && echo "$m $($BB cat /proc/uptime)" >/dev/console; done </sim/orden
+n=0; while [ ! -e /sys/class/block/vda16 ] && [ $n -lt 100 ]; do $BB sleep 0.1; n=$((n+1)); done
+echo "sim: discos: $($BB ls /sys/class/block | $BB tr "\n" " ") pci: $($BB ls /sys/bus/pci/devices | $BB wc -l) drivers: $($BB ls /sys/bus/pci/drivers | $BB tr "\n" " ") fb: $($BB ls /sys/class/graphics 2>&1)" >/dev/console
+[ -e /dev/rtc0 ] && $BB hwclock -s -u
+$BB umount /dev; $BB umount /sys; $BB umount /proc
+exec /init.echo

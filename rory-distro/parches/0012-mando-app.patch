@@ -1,0 +1,77 @@
+--- device/sync.h
++++ device/sync.h
+@@ -11,6 +11,8 @@
+     int (*put_wallpaper)(const void *px);                /* 0 si se aceptó */
+     const char *(*notices)(void);                        /* avisos: ajustes y nombres de las laptops, sin claves */
+     int (*put_notices)(const char *json);                /* 0 si se aceptó */
++    const char *(*mando)(void);                          /* mando de la app: alarmas, temporizadores, volumen y brillo */
++    int (*put_mando)(const char *json);                  /* 0 si se entendió la orden */
+     void (*tls)(int fd, uint32_t ip, double now);        /* conexión cifrada de una laptop: se queda con el descriptor */
+ } SyncOps;
+ int sync_start(int port, const char *key, const SyncOps *ops);
+--- device/sync.c
++++ device/sync.c
+@@ -13,7 +13,7 @@
+ enum { CONNS = SYNC_FDS - 1, HEAD = 4096, MAX_JSON = 64 * 1024, MAX_FAIL = 10, CHALLENGES = 64 };
+ static const char AB[] = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+ typedef struct { int fd, hn, have, need, route; char head[HEAD + 1], ch[33], sig[65], *body, *out; size_t on, oat; uint32_t ip; double until; } Conn;
+-enum { HELLO = 1, GET_CFG, PUT_CFG, PUT_WALL, GET_AV, PUT_AV };
++enum { HELLO = 1, GET_CFG, PUT_CFG, PUT_WALL, GET_AV, PUT_AV, GET_MA, PUT_MA };
+ static Conn C[CONNS];
+ static struct { uint32_t ip; double t[MAX_FAIL]; int n; } fails[32];
+ static struct { char c[33]; double t; } chal[CHALLENGES];
+@@ -61,11 +61,11 @@
+     if (!(c->out = malloc(hn + n + 1))) { drop(c); return; }
+     memcpy(c->out, head, hn); memcpy(c->out + hn, body, n); c->on = hn + n; c->oat = 0;
+ }
+-static const char *paths[] = { 0, "/v1/hello", "/v1/config", "/v1/config", "/v1/wallpaper", "/v1/avisos", "/v1/avisos" };
++static const char *paths[] = { 0, "/v1/hello", "/v1/config", "/v1/config", "/v1/wallpaper", "/v1/avisos", "/v1/avisos", "/v1/mando", "/v1/mando" };
+ static void finish(Conn *c, double now) {
+     char dig[65], want[65]; int known = 0;
+     for (int i = 0; i < CHALLENGES; i++) if (*c->ch && !strcmp(chal[i].c, c->ch)) { known = now - chal[i].t < 60000; *chal[i].c = 0; } /* vale una sola vez */
+-    sha_hex(c->body ? c->body : "", c->have, dig); sign(want, c->route == GET_CFG || c->route == GET_AV ? "GET" : "PUT", paths[c->route], c->ch, dig);
++    sha_hex(c->body ? c->body : "", c->have, dig); sign(want, c->route == GET_CFG || c->route == GET_AV || c->route == GET_MA ? "GET" : "PUT", paths[c->route], c->ch, dig);
+     if (!(same(want, c->sig) && known)) { failed(c->ip, now); reply(c, 401, "{\"error\":\"clave incorrecta\"}", 0); return; }
+     if (c->route == PUT_WALL) {
+         if (c->have != WALL_BYTES) reply(c, 400, "{\"error\":\"el fondo debe medir 960x480\"}", 1);
+@@ -78,7 +78,8 @@
+         if (!c->have || memchr(c->body, 0, c->have) || ops.put_config(c->body, ip)) { reply(c, 400, "{\"error\":\"diseño ilegible\"}", 1); return; }
+     }
+     if (c->route == PUT_AV && (!c->have || memchr(c->body, 0, c->have) || ops.put_notices(c->body))) { reply(c, 400, "{\"error\":\"ajustes ilegibles\"}", 1); return; }
+-    reply(c, 200, c->route >= GET_AV ? ops.notices() : ops.config(), 1);
++    if (c->route == PUT_MA && (!c->have || memchr(c->body, 0, c->have) || ops.put_mando(c->body))) { reply(c, 400, "{\"error\":\"orden no admitida\"}", 1); return; }
++    reply(c, 200, c->route >= GET_MA ? ops.mando() : c->route >= GET_AV ? ops.notices() : ops.config(), 1);
+ }
+ static int field(const char *head, const char *name, char *out, size_t n) { /* 1 si está y cabe */
+     size_t k = strlen(name);
+@@ -94,8 +95,8 @@
+     char m[8], p[64], len[16] = "0", b[160]; int k = 0;
+     if (blocked(c->ip, now)) { reply(c, 429, "{\"error\":\"demasiados intentos; espera un minuto\"}", 0); return; }
+     if (sscanf(c->head, "%7s %63s", m, p) != 2) { drop(c); return; }
+-    if (!strcmp(m, "GET")) k = !strcmp(p, "/v1/hello") ? HELLO : !strcmp(p, "/v1/config") ? GET_CFG : !strcmp(p, "/v1/avisos") ? GET_AV : 0;
+-    else if (!strcmp(m, "PUT")) k = !strcmp(p, "/v1/config") ? PUT_CFG : !strcmp(p, "/v1/wallpaper") ? PUT_WALL : !strcmp(p, "/v1/avisos") ? PUT_AV : 0;
++    if (!strcmp(m, "GET")) k = !strcmp(p, "/v1/hello") ? HELLO : !strcmp(p, "/v1/config") ? GET_CFG : !strcmp(p, "/v1/avisos") ? GET_AV : !strcmp(p, "/v1/mando") ? GET_MA : 0;
++    else if (!strcmp(m, "PUT")) k = !strcmp(p, "/v1/config") ? PUT_CFG : !strcmp(p, "/v1/wallpaper") ? PUT_WALL : !strcmp(p, "/v1/avisos") ? PUT_AV : !strcmp(p, "/v1/mando") ? PUT_MA : 0;
+     if (!k) { reply(c, 404, "{\"error\":\"no existe\"}", 0); return; }
+     c->route = k;
+     if (k == HELLO) {
+@@ -103,7 +104,7 @@
+         snprintf(b, sizeof b, "{\"name\":\"Rory Home\",\"version\":1,\"challenge\":\"%s\"}", chal[chal_at].c); chal_at = (chal_at + 1) % CHALLENGES; reply(c, 200, b, 0); return;
+     }
+     int f = field(c->head, "Content-Length", len, sizeof len); long n = strspn(len, "0123456789") == strlen(len) && *len ? strtol(len, NULL, 10) : -1;
+-    if (f < 0 || n < 0 || n > (k == PUT_CFG || k == PUT_AV ? MAX_JSON : k == PUT_WALL ? WALL_BYTES : 0)) { reply(c, 413, "{\"error\":\"demasiado grande\"}", 0); return; }
++    if (f < 0 || n < 0 || n > (k == PUT_CFG || k == PUT_AV ? MAX_JSON : k == PUT_WALL ? WALL_BYTES : k == PUT_MA ? 600 : 0)) { reply(c, 413, "{\"error\":\"demasiado grande\"}", 0); return; }
+     if (field(c->head, "X-Rory-Challenge", c->ch, sizeof c->ch) != 1) *c->ch = 0;
+     if (field(c->head, "X-Rory-Sign", c->sig, sizeof c->sig) != 1) *c->sig = 0;
+     int live = 0; for (int i = 0; i < CHALLENGES; i++) live |= *c->ch && !strcmp(chal[i].c, c->ch) && now - chal[i].t < 60000;
+--- engine/ui.c
++++ engine/ui.c
+@@ -586,7 +586,7 @@
+         break;
+     case 4: cy = row(r, &y, "Movimiento"); { static const char *n[] = { "Suave", "Elástico", "Ninguno" }; segment(r, rx - sw, cy - 20, sw, n, 3, c->motion.style, opt, O_MOTION); } cy = row(r, &y, "Velocidad"); slider(r, rx - sw, cy - 17, sw, 34, (c->motion.speed - .4f) / 2.1f, 0, 0, val, V_SPEED); break;
+     case 5:
+-        txt(r, 320, 122, A_LEFT, "Vincular con la laptop", 600, 20, 0, t.text); txt(r, 320, 152, A_LEFT, "En Rory Home Studio, abre Dispositivo y escribe estos datos:", 400, 16, 0, t.sub);
++        txt(r, 320, 122, A_LEFT, "Vincular con el teléfono o la laptop", 600, 20, 0, t.text); txt(r, 320, 152, A_LEFT, "En la app Armidel o en Rory Home Studio, escribe estos datos:", 400, 16, 0, t.sub);
+         if (*r->sys.code) { g_rrect(g, 320, 178, W - 320 - 48, 66, MIN(18, c->corner), t.card2); g_label(g, (320 + W - 48) / 2.f, 211, A_CENTER, r->sys.code, F_MONO, 400, 27, 0, t.text); txt(r, 320, 276, A_LEFT, "Dirección", 500, 16, 0, t.sub); txt(r, 430, 276, A_LEFT, r->sys.addr, 600, 17, 0, t.text); txt(r, 320, 308, A_LEFT, "Última conexión", 500, 16, 0, t.sub); txt(r, 460, 308, A_LEFT, *r->sys.peer ? r->sys.peer : "Ninguna", 600, 17, 0, t.text); }
+         else txt(r, 320, 210, A_LEFT, "La sincronización está desactivada.", 500, 17, 0, t.text);
+         break;

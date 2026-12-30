@@ -1,0 +1,17 @@
+El controlador mt76x8 del Echo escribe su propio RSN con capacidades 0. Anunciar aquí 16 contadores hace que el punto de
+acceso vea dos RSN distintos y expulse con «clave incorrecta» (diagnóstico de TECHO5, docs/hardware.md). 2.9 no los anunciaba.
+--- a/src/rsn_supp/wpa_ie.c
++++ b/src/rsn_supp/wpa_ie.c
+@@ -109,10 +109,12 @@
+ {
+ 	u16 capab = 0;
+ 
++#ifndef RORY_SIN_CONTADORES_WMM
+ 	if (sm->wmm_enabled) {
+ 		/* Advertise 16 PTKSA replay counters when using WMM */
+ 		capab |= RSN_NUM_REPLAY_COUNTERS_16 << 2;
+ 	}
++#endif
+ 	if (sm->mfp)
+ 		capab |= WPA_CAPABILITY_MFPC;
+ 	if (sm->mfp == 2)

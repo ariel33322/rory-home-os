@@ -1,0 +1,22 @@
+#!/bin/sh
+# Consola de root por el cable USB. Cerrada de fábrica: solo se abre eligiéndola en la pantalla de recuperación, y hasta reiniciar.
+. /usr/libexec/rory/comun.sh
+A=/sys/class/android_usb/android0; G=/sys/kernel/config/usb_gadget/g1; T=/dev/ttyGS0
+if [ -d $A ]; then
+	echo 0 >$A/enable; echo 1d6b >$A/idVendor; echo 0104 >$A/idProduct; echo Rory >$A/iManufacturer; echo "Rory Home OS" >$A/iProduct; echo rory >$A/iSerial
+	echo acm >$A/functions; [ -e $A/f_acm/instances ] && echo 1 >$A/f_acm/instances; echo 1 >$A/enable
+else # el núcleo 4.9 de este Echo: configfs, igual que el rescate del initramfs
+	mountpoint -q /sys/kernel/config || mount -t configfs none /sys/kernel/config
+	if [ -z "$(cat $G/UDC 2>/dev/null)" ]; then
+		mkdir -p $G/strings/0x409 $G/configs/c.1/strings/0x409 $G/functions/acm.usb0
+		echo 0x1d6b >$G/idVendor; echo 0x0104 >$G/idProduct; echo 0x0200 >$G/bcdUSB
+		echo Rory >$G/strings/0x409/manufacturer; echo "Rory Home OS" >$G/strings/0x409/product; echo rory >$G/strings/0x409/serialnumber; echo acm >$G/configs/c.1/strings/0x409/configuration
+		[ -e $G/configs/c.1/acm.usb0 ] || ln -s $G/functions/acm.usb0 $G/configs/c.1/acm.usb0
+		u=$(ls /sys/class/udc 2>/dev/null | head -1); [ -n "$u" ] && echo "$u" >$G/UDC || di "consola USB: no se pudo activar el puerto"
+	fi
+fi
+n=0; while [ ! -c $T ] && [ $n -lt 5 ]; do mdev -s; sleep 1; n=$((n+1)); done
+[ -c $T ] || { di "consola USB: este aparato no la ofrece"; exit 1; }
+di "consola USB abierta desde la pantalla de recuperación"
+(while :; do setsid sh -c "exec sh -l <$T >$T 2>&1"; sleep 2; done) </dev/null >/dev/null 2>&1 &
+exit 0

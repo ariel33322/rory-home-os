@@ -1,0 +1,49 @@
+--- engine/ui.c
++++ engine/ui.c
+@@ -31,7 +31,7 @@
+ enum { WX_ACTUAL, WX_GUARDADO, WX_ANTIGUO, WX_NADA }; /* lo decide rory-clima */
+ enum { SH_NONE, SH_APPS, SH_WIDGETS, SH_COLOR };
+ 
+-typedef struct { char id[40], name[48], room[32], kind[16]; int on, can_bri, can_color, ok; float bri; uint32_t color; } Light;
++typedef struct { char id[40], name[48], room[32], kind[16]; int on, can_bri, can_color, ok, vel, vels; float bri; uint32_t color; } Light; /* vels: velocidades de un ventilador; viajan como brillo */
+ typedef struct { char label[16], icon[16]; float t, hi, lo; } Cast;
+ typedef struct { int me; char *text; } Msg;
+ #define MAX_LIGHTS 32
+@@ -278,6 +278,7 @@
+ static void pick_light(Rory *r, int i) { r->light = i; dirty(r); }
+ static void set_bri(Rory *r, int i, float v, int done) { Light *l = &r->lights[i]; l->bri = CL(v, .01f, 1); l->on = 1; dirty(r); if (done) light_event(r, l); }
+ static const uint32_t hues[] = { 0xffffd9a0, 0xfffff1dc, 0xffe3efff, 0xffff5a5a, 0xffff9f45, 0xff5fd38a, 0xff4fa8ff, 0xff9a6bff, 0xffff6fb5 };
++static void set_vel(Rory *r, int v) { Light *l = &r->lights[r->light]; if (!l->ok) { toast(r, "Este aparato no responde"); return; } l->vel = v; l->bri = (float)v / (float)l->vels; l->on = 1; light_event(r, l); }
+ static void set_hue(Rory *r, int i) { Light *l = &r->lights[r->light]; l->color = hues[i]; l->on = 1; light_event(r, l); }
+ static void run_scene(Rory *r, int i) { Buf b = { 0 }; buf_q(&b, r->scenes[i].id); event(r, "{\"ev\":\"scene\",\"id\":%s}", b.p); free(b.p); toast(r, r->scenes[i].name); }
+ static void pick_room(Rory *r, int i) { r->room = i; r->scroll[APP_LIGHTS] = 0; dirty(r); }
+@@ -399,7 +400,7 @@
+     r->g.clip = o; r->smax = MAX(0, total - (y1 - y0));
+     if (st >= 0) { float px = x; for (int i = 0; i < r->ai.nchips; i++) { float bw = txt_w(r, r->ai.chips[i], 500, 16) + 34; if (px + bw > W - 24) break; button(r, px, 408, bw, 42, r->ai.chips[i], 0, 0, ask, i); px += bw + 10; } }
+ }
+-static uint32_t light_icon(Light *l) { return !es_luz(l) ? 0xF06A5 : !strcmp(l->kind, "lamp") ? 0xF06B5 : !strcmp(l->kind, "ceiling") ? 0xF0769 : !strcmp(l->kind, "floor") ? 0xF08DD : !strcmp(l->kind, "strip") ? 0xF1051 : 0xF0335; }
++static uint32_t light_icon(Light *l) { return l->vels ? 0xF0210 : !es_luz(l) ? 0xF06A5 : !strcmp(l->kind, "lamp") ? 0xF06B5 : !strcmp(l->kind, "ceiling") ? 0xF0769 : !strcmp(l->kind, "floor") ? 0xF08DD : !strcmp(l->kind, "strip") ? 0xF1051 : 0xF0335; }
+ static void app_lights(Rory *r) {
+     Gfx *g = &r->g; Th t = th(r); header(r, "Iluminación", r->lights_demo ? "Demostración" : NULL);
+     if (!r->lights_ok || !r->nlights) { empty(r, 0xF0336, r->lights_ok ? "Aún no hay aparatos" : "Aparatos sin conexión", r->lights_ok ? "Pásalos una sola vez desde la laptop con «rory-enlace-echo aparatos»." : "Ahora no se pueden manejar. Tus automatizaciones siguen igual."); return; }
+@@ -418,6 +419,11 @@
+     x = 32; for (int i = 0; i < r->nscenes; i++) { uint32_t ic = !strcmp(r->scenes[i].icon, "movie") ? 0xF0FCE : !strcmp(r->scenes[i].icon, "night") ? 0xF0F65 : !strcmp(r->scenes[i].icon, "book") ? 0xF14F7 : !strcmp(r->scenes[i].icon, "off") ? 0xF0425 : 0xF05A8; float bw = txt_w(r, r->scenes[i].name, 500, 16) + 62; if (x + bw > 644) break; button(r, x, 406, bw, 44, r->scenes[i].name, ic, 0, run_scene, i); x += bw + 10; }
+     r->light = CL(r->light, 0, r->nlights - 1); Light *l = &r->lights[r->light]; float px = 664, pw = W - px - 32, py = 80;
+     g_rrect(g, px, py, pw, 374, r->cfg.corner, t.card); txt(r, px + 20, py + 34, A_LEFT, l->name, 600, 20, pw - 108, t.text); txt(r, px + 20, py + 60, A_LEFT, l->room, 400, 15, pw - 108, t.sub); toggle(r, px + pw - 74, py + 44, l->on, tap_light, r->light);
++    if (l->vels) {
++        txt(r, px + 20, py + 104, A_LEFT, "Velocidad", 500, 15, 0, t.sub); float bw = (pw - 40 - 10 * (l->vels - 1)) / l->vels;
++        for (int v = 1; v <= l->vels; v++) { char b[8]; snprintf(b, sizeof b, "%d", v); button(r, px + 20 + (v - 1) * (bw + 10), py + 122, bw, 54, b, 0, l->on && l->vel == v, set_vel, v); }
++        return;
++    }
+     if (l->can_bri) { txt(r, px + 20, py + 104, A_LEFT, "Brillo", 500, 15, 0, t.sub); char b[16]; snprintf(b, sizeof b, "%.0f %%", l->bri * 100); txt(r, px + pw - 20, py + 104, A_RIGHT, b, 500, 15, 0, t.text); slider(r, px + 20, py + 122, pw - 40, 54, l->on ? l->bri : 0, 0xF00DF, l->on ? (l->can_color ? l->color : 0xffffcf7d) : t.card2, set_bri, r->light); }
+     if (l->can_color) { txt(r, px + 20, py + 206, A_LEFT, "Color", 500, 15, 0, t.sub); for (int i = 0; i < 9; i++) { float cx = px + 46 + (i % 5) * 45, cy = py + 246 + (i / 5) * 52; g_rrect(g, cx - 18, cy - 18, 36, 36, 18, hues[i]); if ((hues[i] & 0xffffff) == (l->color & 0xffffff)) g_stroke(g, cx - 22, cy - 22, 44, 44, 22, 2.5f, t.text); hot(r, cx - 22, cy - 25, 44, 50, set_hue, i); } }
+     else txt(r, px + 20, py + 214, A_LEFT, l->can_bri ? "Esta luz no admite color" : "Solo encendido y apagado", 400, 15, 0, t.sub);
+@@ -817,7 +823,7 @@
+     if ((o = json_get(j, "lights"))) {
+         r->lights_ok = json_bool(o, "ok", 0); r->lights_demo = json_bool(o, "demo", 0); r->nlights = r->nrooms = r->nscenes = 0;
+         if ((k = json_get(o, "items"))) for (k = k->kid; k && r->nlights < MAX_LIGHTS; k = k->next) {
+-            Light *l = &r->lights[r->nlights++]; STR(l->id, k, "id"); STR(l->name, k, "name"); STR(l->room, k, "room"); STR(l->kind, k, "kind"); l->on = json_bool(k, "on", 0); l->ok = json_bool(k, "ok", 1); l->can_bri = json_bool(k, "can_bri", 0); l->can_color = json_bool(k, "can_color", 0); l->bri = CL(json_num(k, "bri", 100) / 100, 0, 1); l->color = col(k, "color", hues[0]);
++            Light *l = &r->lights[r->nlights++]; STR(l->id, k, "id"); STR(l->name, k, "name"); STR(l->room, k, "room"); STR(l->kind, k, "kind"); l->on = json_bool(k, "on", 0); l->ok = json_bool(k, "ok", 1); l->can_bri = json_bool(k, "can_bri", 0); l->can_color = json_bool(k, "can_color", 0); l->vels = (int)CL(json_num(k, "vels", 0), 0, 6); l->vel = (int)CL(json_num(k, "vel", 0), 0, 6); l->bri = CL(json_num(k, "bri", 100) / 100, 0, 1); l->color = col(k, "color", hues[0]);
+             int f = !*l->room; for (int i = 0; i < r->nrooms; i++) f |= !strcmp(r->rooms[i], l->room);
+             if (!f && r->nrooms < 8) strcpy(r->rooms[r->nrooms++], l->room);
+         }

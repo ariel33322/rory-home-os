@@ -1,0 +1,23 @@
+[Unit]
+Description=Rory AI Gateway: monitor de agentes (local)
+# Reinicio controlado: tras 5 fallos en 5 minutos se queda detenido.
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+ExecStart=%h/rory-home/rory-ai-gateway/bin/rory-gateway servir
+Environment=PYTHONDONTWRITEBYTECODE=1
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=10
+Nice=5
+MemoryMax=400M
+TasksMax=64
+UMask=0077
+NoNewPrivileges=yes
+# Solo sockets locales: el servicio no puede abrir puertos ni llegar a Internet.
+# Es un segundo bloqueo de las API de pago; habrá que cambiarlo cuando se autoricen.
+RestrictAddressFamilies=AF_UNIX
+
+[Install]
+WantedBy=default.target

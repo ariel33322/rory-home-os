@@ -1,0 +1,7 @@
+--- engine/ui.c
++++ engine/ui.c
+@@ -914,3 +914,4 @@
+     if ((o = json_get(j, "reloj"))) rj_datos(r, o);
++    if ((o = json_get(j, "zona"))) zona_datos(r, o);
+     if ((o = json_get(j, "redes"))) wf_datos(r, o);
+     if ((o = json_get(j, "osd"))) r->micro = json_bool(o, "microfono", r->micro);

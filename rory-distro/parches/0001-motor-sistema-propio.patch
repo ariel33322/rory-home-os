@@ -1,0 +1,61 @@
+--- engine/ui.c
++++ engine/ui.c
+@@ -44,7 +44,7 @@
+     int mode, down; Hot press; float sx, sy, x, y, lx, ly, vx, vy, start, offx, offy; double t0, tl, now, last, used;
+     Hot hot[MAX_HOT]; int nhot, hots;
+     float scroll[APP_COUNT + 1], smax, svel;
+-    int page, room, light, warm, confirm; float dim, volume; double wallt, confirm_t;
++    int page, room, light, warm, confirm; float dim, volume, brillo; double wallt, confirm_t;
+     struct tm tm; int last_min, last_sec;
+     char toast[80]; double toast_t;
+     /* datos de los servicios */
+@@ -298,7 +298,7 @@
+ static void val(Rory *r, int a, float v, int done) {
+     Config *c = &r->cfg; El *k = clock_el(r);
+     switch (a) {
+-    case V_DIM: r->dim = 1 - CL(v, .12f, 1); dirty(r); return;
++    case V_DIM: r->brillo = CL(v, .05f, 1); dirty(r); event(r, "{\"ev\":\"brillo\",\"value\":%d}", (int)(r->brillo * 100 + .5f)); return;
+     case V_VOL: r->volume = v; dirty(r); event(r, "{\"ev\":\"volume\",\"value\":%d}", (int)(v * 100 + .5f)); return;
+     case V_GLASS: c->glass = v; break; case V_CORNER: c->corner = v * 40; break;
+     case V_WDIM: c->wall.dim = v * .9f; r->wall_dirty = 1; break; case V_WBLUR: c->wall.blur = v; r->wall_dirty = 1; break;
+@@ -542,9 +542,9 @@
+         else txt(r, 320, 210, A_LEFT, "La sincronización está desactivada.", 500, 17, 0, t.text);
+         break;
+     case 6:
+-        txt(r, 320, 120, A_LEFT, "Rory Home OS 0.3.0", 600, 20, 0, t.text); txt(r, 320, 150, A_LEFT, "Se ejecuta como complemento de TECHO5, sin modificar el sistema.", 400, 16, 0, t.sub);
++        txt(r, 320, 120, A_LEFT, "Rory Home OS " RORY_VERSION, 600, 20, 0, t.text); txt(r, 320, 150, A_LEFT, "Sistema independiente. Arranca directamente en Rory Home.", 400, 16, 0, t.sub);
+         if (r->confirm && r->now - r->confirm_t > 4000) r->confirm = 0;
+-        y = 186; button(r, 320, y, 250, 48, "Volver a TECHO5", 0xF0206, 0, opt, O_EXIT); button(r, 584, y, 300, 48, r->confirm ? "Toca otra vez para confirmar" : "Restaurar el diseño original", r->confirm ? 0 : 0xF099B, r->confirm, opt, O_RESET); y = y0; break;
++        y = 186; button(r, 320, y, 250, 48, "Recuperación", 0xF0450, 0, opt, O_EXIT); button(r, 584, y, 300, 48, r->confirm ? "Toca otra vez para confirmar" : "Restaurar el diseño original", r->confirm ? 0 : 0xF099B, r->confirm, opt, O_RESET); y = y0; break;
+     case 7: page_avisos(r, &y, rx, sw); break;
+     }
+     r->g.clip = o; r->smax = MAX(0, y - y0 + 16 - 370);
+@@ -563,9 +563,9 @@
+     snprintf(b, sizeof b, "%02d:%02d", r->tm.tm_hour, r->tm.tm_min); float tw = txt(r, x + 28, y + 36, A_LEFT, b, 600, 22, 0, t.text); snprintf(b, sizeof b, "%s %d de %s", dias[r->tm.tm_wday], r->tm.tm_mday, meses[r->tm.tm_mon]); txt(r, x + 44 + tw, y + 36, A_LEFT, b, 400, 17, 0, t.sub);
+     g_icon(g, x + w - 40, y + 36, r->sys.wifi ? 0xF05A9 : 0xF05AA, 22, t.text); g_icon(g, x + w - 74, y + 36, r->ai.online ? 0xF1719 : 0xF171A, 22, r->ai.online ? t.accent : t.sub);
+     { int gr, np = av_pendientes(&r->av, &gr), cl = av_callado(&r->av, r->now, &r->tm); g_icon(g, x + w - 112, y + 36, cl ? 0xF009B : 0xF009A, 22, np ? av_color[gr] : t.text); hot(r, x + w - 138, y + 10, 48, 52, av_opt, N_VER); }
+-    int non = lights_on(r); struct { const char *n; uint32_t i; int on, a; } k[] = { { "Tema oscuro", 0xF050E, r->cfg.dark, O_MODE }, { "Luz cálida", 0xF059A, r->warm, O_WARM }, { "Apagar luces", non ? 0xF0335 : 0xF0336, non > 0, O_ALLOFF }, { "Editar inicio", 0xF03EB, 0, O_EDIT }, { "Ajustes", 0xF0493, 0, O_SETTINGS }, { "TECHO5", 0xF0206, 0, O_EXIT } };
++    int non = lights_on(r); struct { const char *n; uint32_t i; int on, a; } k[] = { { "Tema oscuro", 0xF050E, r->cfg.dark, O_MODE }, { "Luz cálida", 0xF059A, r->warm, O_WARM }, { "Apagar luces", non ? 0xF0335 : 0xF0336, non > 0, O_ALLOFF }, { "Editar inicio", 0xF03EB, 0, O_EDIT }, { "Ajustes", 0xF0493, 0, O_SETTINGS }, { "Recuperar", 0xF0450, 0, O_EXIT } };
+     for (int i = 0; i < 6; i++) { float cw = 142, ch = 104, cx = x + 24 + (i % 3) * (cw + 12), cy = y + 68 + (i / 3) * (ch + 12); g_rrect(g, cx, cy, cw, ch, r->cfg.corner, k[i].on ? t.accent : t.card2); if (pressed(r, cx, cy, cw, ch)) g_rrect(g, cx, cy, cw, ch, r->cfg.corner, rgba(t.text, .12f)); g_icon(g, cx + 28, cy + 34, k[i].i, 30, k[i].on ? t.onacc : t.text); txt(r, cx + 16, cy + 78, A_LEFT, k[i].n, 500, 16, cw - 24, k[i].on ? t.onacc : t.text); hot(r, cx, cy, cw, ch, opt, k[i].a); }
+-    float sx = x + 498, sw = w - 498 - 24; txt(r, sx, y + 80, A_LEFT, "Luminosidad", 500, 15, 0, t.sub); slider(r, sx, y + 98, sw, 62, 1 - r->dim, 0xF00DF, r->cfg.dark ? 0xffe9ecf3 : 0xff3a3f4b, val, V_DIM); txt(r, sx, y + 190, A_LEFT, "Volumen", 500, 15, 0, t.sub); slider(r, sx, y + 208, sw, 62, r->volume, r->volume > 0 ? 0xF057E : 0xF0581, 0, val, V_VOL);
++    float sx = x + 498, sw = w - 498 - 24; txt(r, sx, y + 80, A_LEFT, "Luminosidad", 500, 15, 0, t.sub); slider(r, sx, y + 98, sw, 62, r->brillo, 0xF00DF, r->cfg.dark ? 0xffe9ecf3 : 0xff3a3f4b, val, V_DIM); txt(r, sx, y + 190, A_LEFT, "Volumen", 500, 15, 0, t.sub); slider(r, sx, y + 208, sw, 62, r->volume, r->volume > 0 ? 0xF057E : 0xF0581, 0, val, V_VOL);
+     g_rrect(g, W / 2.f - 30, y + CTL_H - 13, 60, 4, 2, t.sub);
+ }
+ static void sheet_close(Rory *r, int a) { (void)a; r->sheet.to = 0; dirty(r); }
+@@ -765,7 +765,7 @@
+         if ((k = json_get(o, "suggestions"))) { r->ai.nchips = 0; for (k = k->kid; k && r->ai.nchips < 4; k = k->next) if (k->t == 's') snprintf(r->ai.chips[r->ai.nchips++], 48, "%s", k->s); }
+     }
+     if ((o = json_get(j, "media"))) { r->md.ok = json_bool(o, "ok", 0); r->md.demo = json_bool(o, "demo", 0); r->md.playing = json_bool(o, "playing", 0); STR(r->md.title, o, "title"); STR(r->md.artist, o, "artist"); r->md.pos = json_num(o, "pos", 0); r->md.dur = json_num(o, "dur", 0); r->md.at = r->now; }
+-    if ((o = json_get(j, "system"))) { STR(r->sys.code, o, "code"); STR(r->sys.addr, o, "address"); STR(r->sys.peer, o, "peer"); r->sys.wifi = json_bool(o, "wifi", 1); r->volume = CL(json_num(o, "volume", r->volume * 100) / 100, 0, 1); }
++    if ((o = json_get(j, "system"))) { STR(r->sys.code, o, "code"); STR(r->sys.addr, o, "address"); STR(r->sys.peer, o, "peer"); r->sys.wifi = json_bool(o, "wifi", 1); r->volume = CL(json_num(o, "volume", r->volume * 100) / 100, 0, 1); r->brillo = CL(json_num(o, "brillo", r->brillo * 100) / 100, .05, 1); }
+     if ((o = json_get(j, "laptops"))) av_laptops(&r->av, o);
+     if ((o = json_get(j, "registro"))) { STR(r->reg.estado, o, "estado"); STR(r->reg.codigo, o, "codigo"); av_limpia(r->reg.nombre, sizeof r->reg.nombre, json_str(o, "nombre", "")); }
+     if ((o = json_get(j, "aparato"))) { Avisos *a = &r->av; a->dnd = json_bool(o, "dnd", a->dnd); a->quieto = json_bool(o, "quieto", a->quieto); a->noche = json_bool(o, "noche", a->noche); a->mudo = json_bool(o, "mudo", a->mudo); a->volumen = json_num(o, "volumen", a->volumen); a->visible = json_bool(o, "visible", a->visible); double s = json_num(o, "calla", 0); if (s > 0) a->voz = r->now + s * 1000; }
+@@ -783,6 +783,7 @@
+     else if (!strncmp(c, "studio:", 7)) { int on = c[7] == '1'; if (on != r->studio) { r->studio = on; if (on) { go_home(r, 0); r->app.v = r->app.vel = 0; } set_edit(r, on); } }
+     else if (!strncmp(c, "select:", 7)) { int s = -1; for (int i = 0; i < r->cfg.nel; i++) if (!strcmp(r->cfg.el[i].id, c + 7)) s = i; r->sel = s; }
+     else if (!strncmp(c, "app:", 4)) { int a = find(app_ids, APP_COUNT, c + 4, -1); if (a >= 0) open_app(r, a); } else if (!strncmp(c, "page:", 5)) r->page = CL(atoi(c + 5), 0, PAGES - 1);
++    else if (!strncmp(c, "toast:", 6)) toast(r, c + 6);
+     else if (!strcmp(c, "avisos")) { if (!(r->app.to > 0 && r->appid == APP_AVISOS)) { go_home(r, 0); open_app(r, APP_AVISOS); } } else if (!strcmp(c, "tarjeta:fuera")) av_tarjeta_fuera(&r->av);
+     dirty(r);
+ }

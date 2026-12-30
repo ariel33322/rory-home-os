@@ -1,0 +1,25 @@
+# Plantilla del bloque C: NO está instalada ni activada.
+[Unit]
+Description=Rory AI Gateway: enlace con el Echo Show (solo red local)
+After=rory-ai-gateway.service
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+ExecStart=%h/rory-home/rory-ai-gateway/bin/rory-enlace-echo servir
+Environment=PYTHONDONTWRITEBYTECODE=1
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=10
+Nice=5
+MemoryMax=100M
+TasksMax=16
+UMask=0077
+NoNewPrivileges=yes
+# Sale solo hacia la IP privada registrada (lo comprueba el programa); no escucha en ningún puerto.
+RestrictAddressFamilies=AF_UNIX AF_INET
+IPAddressDeny=any
+IPAddressAllow=10.0.0.0/8 172.16.0.0/12 192.168.0.0/16
+
+[Install]
+WantedBy=default.target

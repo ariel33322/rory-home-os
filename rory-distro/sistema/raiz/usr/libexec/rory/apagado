@@ -1,0 +1,5 @@
+#!/bin/sh
+. /usr/libexec/rory/comun.sh
+di "apagando"; killall -TERM rory-hw 2>/dev/null
+n=0; while [ $n -lt 40 ] && pidof rory-hw rory-shell >/dev/null; do sleep 0.1; n=$((n+1)); done
+killall bluetooth bluealsa bluetoothd rory-btbridge dbus-daemon red udhcpc ntpd wpa_supplicant 2>/dev/null; sync; umount -r /data 2>/dev/null; umount -r /store 2>/dev/null; sync

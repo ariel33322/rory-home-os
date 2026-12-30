@@ -1,0 +1,59 @@
+{
+ "hooks": {
+  "BeforeAgent": [
+   {
+    "hooks": [
+     {
+      "type": "command",
+      "command": "/usr/bin/python3 -IS \"$HOME/rory-home/rory-ai-gateway/bin/rory-agente-evento\" gemini",
+      "timeout": 3000
+     }
+    ]
+   }
+  ],
+  "Notification": [
+   {
+    "hooks": [
+     {
+      "type": "command",
+      "command": "/usr/bin/python3 -IS \"$HOME/rory-home/rory-ai-gateway/bin/rory-agente-evento\" gemini",
+      "timeout": 3000
+     }
+    ]
+   }
+  ],
+  "AfterTool": [
+   {
+    "hooks": [
+     {
+      "type": "command",
+      "command": "/usr/bin/python3 -IS \"$HOME/rory-home/rory-ai-gateway/bin/rory-agente-evento\" gemini",
+      "timeout": 3000
+     }
+    ]
+   }
+  ],
+  "AfterAgent": [
+   {
+    "hooks": [
+     {
+      "type": "command",
+      "command": "/usr/bin/python3 -IS \"$HOME/rory-home/rory-ai-gateway/bin/rory-agente-evento\" gemini",
+      "timeout": 3000
+     }
+    ]
+   }
+  ],
+  "SessionEnd": [
+   {
+    "hooks": [
+     {
+      "type": "command",
+      "command": "/usr/bin/python3 -IS \"$HOME/rory-home/rory-ai-gateway/bin/rory-agente-evento\" gemini",
+      "timeout": 3000
+     }
+    ]
+   }
+  ]
+ }
+}

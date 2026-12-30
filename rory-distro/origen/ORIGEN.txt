@@ -1,0 +1,2 @@
+Copia sin modificar de ~/rory-home/rory-home-os (complemento 0.3.0) hecha el 20-12-2026.
+SUMAS guarda el SHA-256 de cada archivo. No editar aquí: los cambios van en ../parches y se aplican al construir.

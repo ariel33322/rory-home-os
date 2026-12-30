@@ -1,0 +1,25 @@
+#!/bin/sh
+# actualizar IMAGEN SUMA SUMA_DEL_CONTENIDO [SERIE]: instala una imagen en la ranura que no está en marcha y la deja para el próximo arranque.
+# La que está en marcha queda como reserva: si la nueva no arranca bien en tres intentos, el initramfs vuelve solo a ella.
+# No toca vendor, boot ni los datos. Lo usan rory-actualiza (por la red) e instalar/actualizar.py (por el cable USB).
+set -eu
+PATH=/usr/sbin:/usr/bin:/sbin:/bin; S=/store; N=$S/slots/nueva
+mal() { echo "$*"; exit 1; }
+YO=$(cat /run/techo5/slot 2>/dev/null) || YO=; case "$YO" in a) O=b;; b) O=a;; *) mal "Rory no se inició desde el almacenamiento del Echo.";; esac
+[ -e $S/.techo5-store ] && [ -d $S/vendor/lib ] && [ -x $S/slots/$YO/usr/sbin/rory-hw ] || mal "El almacén del Echo no está como se esperaba."
+[ ! -e $S/slots/$O ] || [ -x $S/slots/$O/usr/sbin/rory-hw ] || mal "En la otra ranura hay algo que no es Rory."
+case "$(cat $S/slots/$YO.state)" in good|"trial 3") ;; *) mal "La versión actual aún se está comprobando. Espera cinco minutos desde el arranque y repite.";; esac
+[ "$(sha256sum <"$1" | cut -d' ' -f1)" = "$2" ] || mal "La imagen llegó dañada. No se cambió nada."
+[ "$(df -k $S | awk 'NR==2 {print $4}')" -gt $(( $(stat -c %s "$1") / 1024 * 4 + 20480 )) ] || mal "No hay espacio suficiente en el Echo."
+pon() { printf '%s\n' "$2" >"$1.tmp"; sync; mv -f "$1.tmp" "$1"; sync; }
+trap 'rm -rf $N; sync; mount -o remount,ro $S' EXIT
+mount -o remount,rw $S; rm -rf $N; mkdir -p $N; tar -xzf "$1" -C $N || mal "No se pudo desempaquetar la imagen."
+[ -L $N/sbin/init ] && [ -x $N/usr/sbin/rory-hw ] && [ -x $N/usr/libexec/rory/arranque ] || mal "A la imagen le faltan archivos."
+sync; echo 3 >/proc/sys/vm/drop_caches
+s=$(cd $N && find . -type f | LC_ALL=C sort | while read -r f; do sha256sum "$f"; done | sha256sum | cut -d' ' -f1)
+[ "$s" = "$3" ] || mal "Lo escrito no coincide con la imagen. No se cambió nada."
+# Hasta «active», el próximo arranque sigue siendo el de ahora
+pon $S/slots/$YO.state good; pon $S/active $YO; pon $S/slots/$O.state bad; rm -rf $S/slots/$O; mv $N $S/slots/$O
+if [ -n "${4:-}" ]; then pon /data/rory/sistema/serie "$4"; fi
+pon $S/slots/$O.state "trial 3"; pon $S/active $O
+echo "instalada $(cat $S/slots/$O/etc/rory-release) en $O; reserva en $YO: $(cat $S/slots/$YO/etc/rory-release). Falta reiniciar"

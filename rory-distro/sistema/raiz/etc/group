@@ -1,0 +1,13 @@
+root:x:0:
+rory:x:200:
+reloj:x:201:
+clima:x:202:
+voz:x:203:
+tuya:x:204:
+panel:x:205:
+musica:x:206:
+nav:x:207:
+messagebus:x:101:
+audio:x:18:musica
+inet:x:3003:rory,clima,voz,tuya,musica,nav
+nobody:x:65534:

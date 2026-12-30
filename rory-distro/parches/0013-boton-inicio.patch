@@ -1,0 +1,269 @@
+--- engine/config.h
++++ engine/config.h
+@@ -4,7 +4,7 @@
+ #include <stdint.h>
+ #define MAX_EL 16
+ #define MAX_DOCK 8
+-enum { E_CLOCK, E_DATE, E_WEATHER, E_FORECAST, E_TEXT, E_LIGHTS, E_TYPES };
++enum { E_CLOCK, E_DATE, E_WEATHER, E_FORECAST, E_TEXT, E_LIGHTS, E_VOICE, E_TYPES };
+ enum { APP_ASSISTANT, APP_LIGHTS, APP_MEDIA, APP_WEATHER, APP_CLOCK, APP_SETTINGS, APP_ALARMS, APP_TIMERS, APP_COUNT };
+ enum { IC_COLOR, IC_GLASS, IC_PLAIN, IC_STYLES };
+ enum { MO_SMOOTH, MO_ELASTIC, MO_NONE, MO_STYLES };
+--- engine/config.c
++++ engine/config.c
+@@ -4,8 +4,8 @@
+ #include <stdlib.h>
+ #include <string.h>
+ 
+-const char *el_types[] = { "clock", "date", "weather", "forecast", "text", "lights" };
+-const char *el_names[] = { "Reloj", "Fecha", "Clima", "Pronóstico", "Texto", "Luces" };
++const char *el_types[] = { "clock", "date", "weather", "forecast", "text", "lights", "voice" };
++const char *el_names[] = { "Reloj", "Fecha", "Clima", "Pronóstico", "Texto", "Luces", "Hablar" };
+ const char *app_ids[] = { "assistant", "lights", "media", "weather", "clock", "settings", "alarms", "timers" };
+ const char *app_names[] = { "Rory", "Iluminación", "Multimedia", "Clima", "Reloj", "Ajustes", "Alarmas", "Temporizadores" };
+ const uint32_t app_icons[][2] = { { 0xF1719, 0xF171A }, { 0xF0335, 0xF0336 }, { 0xF0386, 0xF0AD4 }, { 0xF015F, 0xF0163 }, { 0xF0020, 0xF13AB }, { 0xF0493, 0xF08BB }, { 0xF078E, 0xF009C }, { 0xF13AB, 0xF051B } };
+@@ -28,19 +28,21 @@
+     return *e ? d : 0xff000000 | (uint32_t)v;
+ }
+ void el_default(El *e, int t) {
+-    static const float size[] = { 168, 26, 46, 24, 28, 24 };
+-    *e = (El){ .type = t, .visible = 1, .x = 480, .y = 240, .size = size[t], .opacity = 1, .weight = t == E_CLOCK ? 300 : 400, .align = A_CENTER, .font = -1, .h24 = 1, .shadow = 1, .card = t == E_FORECAST };
++    static const float size[] = { 168, 26, 46, 24, 28, 24, 18 };
++    *e = (El){ .type = t, .visible = 1, .x = 480, .y = 240, .size = size[t], .opacity = 1, .weight = t == E_CLOCK ? 300 : t == E_VOICE ? 500 : 400, .align = A_CENTER, .font = -1, .h24 = 1, .shadow = 1, .card = t == E_FORECAST };
+     snprintf(e->id, sizeof e->id, "%s", el_types[t]);
+     if (t == E_TEXT) strcpy(e->text, "Hola");
++    if (t == E_VOICE) strcpy(e->text, "Hablar");
+ }
+ void config_default(Config *c) {
+     memset(c, 0, sizeof *c);
+     c->dark = 1; c->accent = 0xffe0455e; c->font = F_ADWAITA; c->icons = IC_COLOR; c->glass = .55f; c->corner = 22;
+     strcpy(c->wall.scene, "dunas"); c->wall.color = 0xff15171c; c->wall.dim = .12f;
+-    c->nel = 3;
++    c->nel = 4;
+     el_default(&c->el[0], E_CLOCK); c->el[0].y = 196;
+     el_default(&c->el[1], E_DATE); c->el[1].y = 308; c->el[1].opacity = .92f;
+     el_default(&c->el[2], E_WEATHER); c->el[2].x = 924; c->el[2].y = 48; c->el[2].size = 34; c->el[2].align = A_RIGHT;
++    el_default(&c->el[3], E_VOICE); c->el[3].x = 864; c->el[3].y = 421;
+     c->dock.n = 6; c->dock.items[0] = APP_ASSISTANT; c->dock.items[1] = APP_LIGHTS; c->dock.items[2] = APP_MEDIA; c->dock.items[3] = APP_WEATHER; c->dock.items[4] = APP_CLOCK; c->dock.items[5] = APP_SETTINGS;
+     c->dock.size = 68; c->dock.opacity = .5f; c->dock.corner = 30; c->dock.margin = 14; c->dock.hide = 6; c->dock.pos = A_CENTER; c->dock.labels = 1;
+     c->motion.speed = 1;
+@@ -93,6 +95,14 @@
+     c->dock.hide = num(d, "hide_after", c->dock.hide, 0, 60); c->dock.pos = find(aligns, 3, json_str(d, "position", NULL), c->dock.pos);
+     c->dock.boton = (int)json_num(d, "boton_voz", 0);
+     if (c->dock.boton < 0 || c->dock.boton > 3) c->dock.boton = 0;
++    {
++        int has_voice = 0;
++        for (int i = 0; i < c->nel; i++) if (c->el[i].type == E_VOICE) { has_voice = 1; break; }
++        if (!has_voice && c->dock.boton != 3 && c->nel < MAX_EL) {
++            El *v = &c->el[c->nel++]; el_default(v, E_VOICE);
++            v->x = c->dock.boton == 1 ? 96 : c->dock.boton == 2 ? 480 : 864; v->y = 421;
++        }
++    }
+     c->dock.labels = json_bool(d, "labels", c->dock.labels);
+     Json *m = json_get(j, "motion");
+     c->motion.style = find(motion_ids, MO_STYLES, json_str(m, "style", NULL), 0); c->motion.speed = num(m, "speed", 1, .4f, 2.5f);
+--- engine/ui.c
++++ engine/ui.c
+@@ -181,12 +181,20 @@
+         if (e->style) { snprintf(b, sizeof b, "%s", r->wx.ok ? r->wx.desc : "Sin datos"); w = MAX(w, g_text_w(g, b, f, 400, s * .46f)); h = s * 1.9f; }
+         break;
+     case E_FORECAST: w = s * 3.1f * 5; h = s * 4.6f; break;
++    case E_VOICE: {
++        float vs = CL(s, 12, 80);
++        if (r->sys.fase || r->edit) snprintf(a, sizeof a, "%s", *e->text ? e->text : "Hablar");
++        else strcpy(a, "Sin voz");
++        h = vs * 3.f;
++        w = e->style == 2 ? h : MAX(vs * 8.6f, vs * 3.9f + g_text_w(g, a, f, e->weight, vs * .9f));
++        break; }
+     }
+-    float x = e->align == A_LEFT ? e->x : e->align == A_RIGHT ? e->x - w : e->x - w / 2, y = e->y - h / 2, p = e->card ? MAX(12, s * .6f) : 0;
++    float x = e->align == A_LEFT ? e->x : e->align == A_RIGHT ? e->x - w : e->x - w / 2, y = e->y - h / 2, p = e->card && e->type != E_VOICE ? MAX(12, s * .6f) : 0;
+     e->bx = x - p; e->by = y - p * .7f; e->bw = w + 2 * p; e->bh = h + p * 1.4f;
+     if (measure) return;
++    if (e->type == E_VOICE && !r->edit && r->sys.fase >= 2) return;
+     float al = g->alpha; g->alpha *= e->opacity; float cy = e->y;
+-    if (e->card) g_glass(g, e->bx, e->by, e->bw, e->bh, r->cfg.corner, th(r).tint);
++    if (e->card && e->type != E_VOICE) g_glass(g, e->bx, e->by, e->bw, e->bh, r->cfg.corner, th(r).tint);
+     switch (e->type) {
+     case E_CLOCK:
+         if (e->style == 1) { el_text(r, e, x + w / 2, cy - s * .42f, A_CENTER, b, e->weight, s, c); el_text(r, e, x + w / 2, cy + s * .42f, A_CENTER, a, e->weight, s, e->color ? mix(c, 0xffffffff, .35f) : mix(c, r->cfg.accent | 0xff000000, .55f)); }
+@@ -216,6 +224,27 @@
+         }
+         if (r->wx.nh) wx_marca(r, x + w - s * .3f, y + s * .3f, s * .7f);
+         break;
++    case E_VOICE: {
++        Th thm = th(r); float vs = CL(s, 12, 80); int activo = r->sys.fase > 0 || r->edit; uint32_t vc = e->color ? e->color : thm.accent;
++        float rd = e->style == 2 ? h / 2 : MIN(h / 2, r->cfg.corner);
++        if (e->shadow) g_shadow(g, x, y + 3, w, h, rd, 12, .22f);
++        if (e->style == 1) {
++            g_glass(g, x, y, w, h, rd, rgba(thm.tint, .72f));
++            g_stroke(g, x, y, w, h, rd, 1.2f, activo ? rgba(vc, .75f) : thm.line);
++            float iw = vs * 1.25f, gap = vs * .45f, tw = g_text_w(g, a, f, e->weight, vs * .9f), x0 = x + (w - iw - gap - tw) / 2;
++            g_icon(g, x0 + iw / 2, cy, 0xF036C, iw, activo ? vc : thm.sub);
++            g_label(g, x0 + iw + gap, cy, A_LEFT, a, f, e->weight, vs * .9f, 0, activo ? thm.text : thm.sub);
++        } else {
++            uint32_t bg = activo ? vc : thm.card2, fg = activo ? (luma(bg) > .62f ? 0xff16181d : 0xffffffff) : thm.text;
++            g_rrect(g, x, y, w, h, rd, bg);
++            if (e->style == 2) g_icon(g, x + w / 2, cy, 0xF036C, vs * 1.35f, fg);
++            else {
++                float iw = vs * 1.25f, gap = vs * .45f, tw = g_text_w(g, a, f, e->weight, vs * .9f), x0 = x + (w - iw - gap - tw) / 2;
++                g_icon(g, x0 + iw / 2, cy, 0xF036C, iw, fg);
++                g_label(g, x0 + iw + gap, cy, A_LEFT, a, f, e->weight, vs * .9f, 0, fg);
++            }
++        }
++        break; }
+     }
+     g->alpha = al;
+ }
+@@ -293,10 +322,26 @@
+ static void dock_remove(Rory *r, int i);
+ static void dock_add(Rory *r, int app);
+ static El *clock_el(Rory *r) { for (int i = 0; i < r->cfg.nel; i++) if (r->cfg.el[i].type == E_CLOCK) return &r->cfg.el[i]; return NULL; }
++static El *voice_el(Config *c) { for (int i = 0; i < c->nel; i++) if (c->el[i].type == E_VOICE) return &c->el[i]; return NULL; }
++static int voice_zone(float x) { return x < W / 3.f ? 1 : x > 2.f * W / 3.f ? 0 : 2; }
++static void voice_sync(Config *c) {
++    El *v = NULL; for (int i = 0; i < c->nel; i++) if (c->el[i].type == E_VOICE && c->el[i].visible) { v = &c->el[i]; break; }
++    c->dock.boton = v ? voice_zone(v->x) : 3;
++}
++static void voice_apply_preset(Config *c, int pos) {
++    c->dock.boton = pos;
++    if (pos == 3) {
++        int w = 0; for (int i = 0; i < c->nel; i++) if (c->el[i].type != E_VOICE) c->el[w++] = c->el[i];
++        c->nel = w; return;
++    }
++    El *v = voice_el(c);
++    if (!v) { if (c->nel >= MAX_EL) return; v = &c->el[c->nel++]; el_default(v, E_VOICE); }
++    v->visible = 1; v->x = pos == 1 ? 96 : pos == 2 ? 480 : 864; v->y = 421;
++}
+ static void opt(Rory *r, int a) {
+     Config *c = &r->cfg; El *k = clock_el(r);
+     if (a == O_ACTIVA) { if (r->sys.fase) event(r, "{\"ev\":\"activar\"}"); else toast(r, r->micro ? "Micrófonos cortados con el botón" : "Voz no disponible"); return; }
+-    if (a == O_BOTON) c->dock.boton = (c->dock.boton + 1) % 4;
++    if (a == O_BOTON) voice_apply_preset(c, (c->dock.boton + 1) % 4);
+     else if (a == O_MODE) c->dark = !c->dark;
+     else if (a == O_OUTLINE) c->outline = !c->outline;
+     else if (a >= O_ICONS && a < O_ICONS + 3) c->icons = a - O_ICONS;
+@@ -594,7 +639,8 @@
+         txt(r, 320, 120, A_LEFT, "Rory Home OS " RORY_VERSION, 600, 20, 0, t.text); txt(r, 320, 150, A_LEFT, "Sistema independiente. Arranca directamente en Rory Home.", 400, 16, 0, t.sub);
+         if (r->confirm && r->now - r->confirm_t > 4000) r->confirm = 0;
+         y = 186; button(r, 320, y, 250, 48, "Recuperación", 0xF0450, 0, opt, O_EXIT); button(r, 584, y, 300, 48, r->confirm ? "Toca otra vez para confirmar" : "Restaurar el diseño original", r->confirm ? 0 : 0xF099B, r->confirm, opt, O_RESET);
+-        button(r, 320, 378, 390, 50, (const char *[]){"Botón de voz: derecha", "Botón de voz: izquierda", "Botón de voz: centro", "Botón de voz: oculto"}[r->cfg.dock.boton], 0xF036C, 0, opt, O_BOTON);
++        button(r, 320, 378, 340, 50, (const char *[]){"Botón de voz: derecha", "Botón de voz: izquierda", "Botón de voz: centro", "Botón de voz: oculto"}[r->cfg.dock.boton], 0xF036C, 0, opt, O_BOTON);
++        button(r, 672, 378, 212, 50, "Editar inicio", 0xF03EB, 1, opt, O_EDIT);
+         if (r->sys.voz) { txt(r, 320, 272, A_LEFT, "Palabra para llamar a Rory", 500, 16, 0, t.sub); txt(r, 320, 308, A_LEFT, "«Armidel»", 600, 22, 0, t.text);
+             txt(r, 320, 344, A_LEFT, "Se escucha solo en el Echo, sin Internet. El botón del micrófono la apaga.", 400, 14, 0, t.sub); }
+         y = y0; break;
+@@ -628,7 +674,7 @@
+     Config *c = &r->cfg; if (c->nel >= MAX_EL) { toast(r, "No caben más widgets"); return; }
+     El *e = &c->el[c->nel]; el_default(e, t); for (int n = 2, i = 0; i < c->nel; i++) if (!strcmp(c->el[i].id, e->id)) { snprintf(e->id, sizeof e->id, "%s-%d", el_types[t], n++); i = -1; }
+     if (t == E_FORECAST) e->y = 400;
+-    c->nel++; r->sheet.to = 0; r->sel = -1; select_el(r, c->nel - 1); changed(r, 0);
++    c->nel++; if (t == E_VOICE) voice_sync(c); r->sheet.to = 0; r->sel = -1; select_el(r, c->nel - 1); changed(r, 0);
+ }
+ static void el_color(Rory *r, int i) { if (r->sel >= 0) r->cfg.el[r->sel].color = i < 0 ? 0 : accents[i]; r->sheet.to = 0; changed(r, 0); }
+ static void draw_sheet(Rory *r) {
+@@ -640,7 +686,7 @@
+         int m = APP_COUNT - r->cfg.dock.n; float paso = m > 5 ? MIN(116, (w - 148) / (m - 1)) : 116; if (!m) txt(r, x + w / 2, y + 116, A_CENTER, "Todas las aplicaciones ya están en el dock", 400, 16, 0, t.sub);
+         for (int a = 0; a < APP_COUNT; a++) { if (en_dock(r, a) >= 0) continue; app_icon(r, cx, y + 110, 72, a); txt(r, cx, y + 172, A_CENTER, app_names[a], 500, app_letra(r, a, 14, paso - 6), paso - 6, t.text); hot(r, cx - paso / 2, y + 66, paso, 124, dock_add, a); cx += paso; }
+     }
+-    else if (r->sheetkind == SH_WIDGETS) { static const uint32_t ic[] = { 0xF0150, 0xF00ED, 0xF0595, 0xF0590, 0xF09A9, 0xF0335 }; for (int a = 0; a < E_TYPES; a++) { g_rrect(g, cx - 36, y + 74, 72, 72, 20, t.card2); g_icon(g, cx, y + 110, ic[a], 36, t.text); txt(r, cx, y + 172, A_CENTER, el_names[a], 500, 14, 0, t.text); hot(r, cx - 54, y + 66, 112, 124, el_add, a); cx += 114; } }
++    else if (r->sheetkind == SH_WIDGETS) { static const uint32_t ic[] = { 0xF0150, 0xF00ED, 0xF0595, 0xF0590, 0xF09A9, 0xF0335, 0xF036C }; float paso = E_TYPES > 6 ? (w - 128) / (E_TYPES - 1) : 114; cx = E_TYPES > 6 ? x + 64 : x + 74; for (int a = 0; a < E_TYPES; a++) { g_rrect(g, cx - 36, y + 74, 72, 72, 20, t.card2); g_icon(g, cx, y + 110, ic[a], 36, t.text); txt(r, cx, y + 172, A_CENTER, el_names[a], 500, 14, 0, t.text); hot(r, cx - paso / 2, y + 66, paso, 124, el_add, a); cx += paso; } }
+     else { cx = x + 60; g_stroke(g, cx - 24, y + 88, 48, 48, 24, 2, t.sub); txt(r, cx, y + 112, A_CENTER, "Auto", 500, 13, 0, t.text); hot(r, cx - 32, y + 76, 64, 72, el_color, -1); for (int i = 0; i < 9; i++) { cx += 66; g_rrect(g, cx - 24, y + 88, 48, 48, 24, accents[i]); hot(r, cx - 32, y + 76, 64, 72, el_color, i); } }
+ }
+ enum { T_ADD, T_COLOR, T_WEIGHT, T_STYLE, T_DEL, T_DONE };
+@@ -648,8 +694,8 @@
+     El *e = r->sel >= 0 ? &r->cfg.el[r->sel] : NULL;
+     if (a == T_ADD) open_sheet(r, SH_WIDGETS); else if (a == T_COLOR) open_sheet(r, SH_COLOR); else if (a == T_DONE) set_edit(r, 0);
+     else if (e && a == T_WEIGHT) { e->weight = e->weight >= 700 ? 200 : e->weight + 100; changed(r, 0); }
+-    else if (e && a == T_STYLE) { e->style = (e->style + 1) % (e->type == E_CLOCK ? 3 : 2); changed(r, 0); }
+-    else if (e && a == T_DEL) { int i = r->sel; memmove(&r->cfg.el[i], &r->cfg.el[i + 1], (r->cfg.nel - i - 1) * sizeof(El)); r->cfg.nel--; select_el(r, -1); changed(r, 0); }
++    else if (e && a == T_STYLE) { e->style = (e->style + 1) % (e->type == E_CLOCK || e->type == E_VOICE ? 3 : 2); changed(r, 0); }
++    else if (e && a == T_DEL) { int i = r->sel, era_voz = e->type == E_VOICE; memmove(&r->cfg.el[i], &r->cfg.el[i + 1], (r->cfg.nel - i - 1) * sizeof(El)); r->cfg.nel--; if (era_voz) voice_sync(&r->cfg); select_el(r, -1); changed(r, 0); }
+ }
+ static void draw_edit(Rory *r) {
+     if (!r->edit) return;
+@@ -680,16 +726,22 @@
+     if (r->micro) g_icon(g, x + w - 34, cy, 0xF036D, 22, 0xffffb74d); /* micrófonos cortados: es otro estado y solo se muestra */
+     g->alpha = 1;
+ }
++static int in_el(El *e, float x, float y, float p);
+ static void render(Rory *r) {
+     Gfx *g = &r->g; if (r->wall_dirty) { draw_wall(r); r->wall_dirty = 0; r->base_dirty = 1; }
+     if (r->base_dirty) { r->hots = 0; draw_base(r); r->base_dirty = 0; r->stale = 1; }
+     r->nhot = 0; r->hots = 1; g->s = &r->out; g->clip = (Clip){ 0, 0, W, H }; g->alpha = 1; float p = r->app.v;
+     if (p < 1) {
+         memcpy(r->out.px, r->base.px, W * H * 4); r->hots = p <= 0; draw_edit(r); draw_marca(r); draw_reloj_marca(r);
+-        int pos = r->cfg.dock.boton;
+-        if (!p && !r->edit && !r->dockedit && r->dock.v <= 0 && pos != 3 && r->sys.fase < 2) {
+-            int x = pos == 0 ? W-174 : pos == 1 ? 18 : (W-156)/2;
+-            button(r, x, H-86, 156, 54, r->sys.fase ? "Hablar" : "Sin voz", 0xF036C, r->sys.fase, opt, O_ACTIVA);
++        if (!p && !r->edit && !r->dockedit && r->dock.v <= 0 && r->sys.fase < 2 && r->down && r->mode == M_PEND) {
++            Th t = th(r);
++            for (int i = r->cfg.nel - 1; i >= 0; i--) {
++                El *e = &r->cfg.el[i];
++                if (e->type == E_VOICE && e->visible && in_el(e, r->sx, r->sy, 6)) {
++                    float rd = e->style == 2 ? e->bh / 2 : MIN(e->bh / 2, r->cfg.corner);
++                    g_rrect(g, e->bx, e->by, e->bw, e->bh, rd, rgba(t.text, .12f)); break;
++                }
++            }
+         }
+         draw_dock(r);
+         if (p > 0) {
+@@ -723,13 +775,14 @@
+ }
+ static void drag_el(Rory *r) {
+     El *e = &r->cfg.el[r->sel]; r->guide_x = r->guide_y = 0;
+-    if (r->mode == M_SIZE) { float d = ((r->x - r->sx) / MAX(40, r->offx) + (r->y - r->sy) / MAX(40, r->offy)) / 1.4f; e->size = CL(roundf(r->start * (1 + d)), 12, 320); }
++    if (r->mode == M_SIZE) { float d = ((r->x - r->sx) / MAX(40, r->offx) + (r->y - r->sy) / MAX(40, r->offy)) / 1.4f; e->size = CL(roundf(r->start * (1 + d)), 12, e->type == E_VOICE ? 80 : 320); }
+     else {
+         float nx = CL(r->offx + r->x - r->sx, 0, W), ny = CL(r->offy + r->y - r->sy, 0, H), mid = e->bx + e->bw / 2 - e->x;
+         if (fabsf(nx + mid - W / 2.f) < 8) { nx = W / 2.f - mid; r->guide_x = W / 2; } else if (e->align == A_LEFT && fabsf(nx - 36) < 8) r->guide_x = nx = 36; else if (e->align == A_RIGHT && fabsf(nx - 924) < 8) r->guide_x = nx = 924;
+         if (fabsf(ny - H / 2.f) < 8) r->guide_y = ny = H / 2.f;
+         else for (int i = 0; i < r->cfg.nel; i++) if (i != r->sel && r->cfg.el[i].visible && fabsf(ny - r->cfg.el[i].y) < 5) { ny = r->cfg.el[i].y; r->guide_y = (int)ny; }
+         e->x = roundf(nx); e->y = roundf(ny);
++        if (e->type == E_VOICE) voice_sync(&r->cfg);
+     }
+     changed(r, 1);
+ }
+@@ -779,8 +832,8 @@
+         else if (r->press.tap) r->press.tap(r, r->press.arg);
+         else if (ctl) r->ctl.to = r->press.w || (y < CTL_H + 16 && x > 100 && x < W - 100);
+         else if (home && !r->press.w) {
+-            int in = r->dock.to > 0 || r->dock.v > .02f || r->edit || r->studio ? -1 : 0; r->dock.to = 0; r->dockedit = 0; /* tocar el reloj o el clima de inicio abre su aplicación */
+-            if (!in) for (int i = 0; i < r->cfg.nel; i++) { El *e = &r->cfg.el[i]; if (!e->visible || !in_el(e, x, y, 6)) continue; if (e->type == E_CLOCK) { rj_abre(r, 0); break; } if (e->type == E_WEATHER || e->type == E_FORECAST) { open_app(r, APP_WEATHER); break; } }
++            int in = r->dock.to > 0 || r->dock.v > .02f || r->edit || r->studio ? -1 : 0; r->dock.to = 0; r->dockedit = 0; /* tocar el reloj, el clima o Hablar en inicio abre su acción */
++            if (!in) for (int i = r->cfg.nel - 1; i >= 0; i--) { El *e = &r->cfg.el[i]; if (!e->visible || !in_el(e, x, y, 6)) continue; if (e->type == E_VOICE) { if (r->sys.fase < 2) opt(r, O_ACTIVA); break; } if (e->type == E_CLOCK) { rj_abre(r, 0); break; } if (e->type == E_WEATHER || e->type == E_FORECAST) { open_app(r, APP_WEATHER); break; } }
+         }
+     }
+     else if (mode == M_CTL) r->ctl.to = r->vy > 350 ? 1 : r->vy < -350 ? 0 : r->ctl.v > .45f;
+@@ -813,7 +866,11 @@
+ int rory_set_config(Rory *r, const char *json) {
+     LOC; Json *j = json_parse(json); UNLOC; if (!j || j->t != 'o') { json_free(j); return -1; }
+     Config c, o = r->cfg; char sel[24] = ""; if (r->sel >= 0) strcpy(sel, r->cfg.el[r->sel].id);
+-    config_read(&c, j); json_free(j); r->cfg = c; r->sel = -1; for (int i = 0; i < c.nel; i++) if (*sel && !strcmp(sel, c.el[i].id)) r->sel = i;
++    config_read(&c, j); json_free(j);
++    El *ov = voice_el(&o), *nv = voice_el(&c);
++    if (c.dock.boton != o.dock.boton && ov && nv && ov->visible == nv->visible && ov->x == nv->x && ov->y == nv->y) voice_apply_preset(&c, c.dock.boton);
++    else if (nv) voice_sync(&c);
++    r->cfg = c; r->sel = -1; for (int i = 0; i < c.nel; i++) if (*sel && !strcmp(sel, c.el[i].id)) r->sel = i;
+     if (memcmp(&o.wall, &c.wall, sizeof c.wall)) r->wall_dirty = 1;
+     if (r->drag >= c.dock.n) { r->drag = -1; r->mode = M_DEAD; }
+     if (r->mode == M_EL || r->mode == M_SIZE) if (r->sel < 0) r->mode = M_DEAD;
+@@ -855,7 +912,7 @@
+         if ((k = json_get(o, "suggestions"))) { r->ai.nchips = 0; for (k = k->kid; k && r->ai.nchips < 4; k = k->next) if (k->t == 's') snprintf(r->ai.chips[r->ai.nchips++], 48, "%s", k->s); }
+     }
+     if ((o = json_get(j, "media"))) { r->md.ok = json_bool(o, "ok", 0); r->md.demo = json_bool(o, "demo", 0); r->md.playing = json_bool(o, "playing", 0); STR(r->md.title, o, "title"); STR(r->md.artist, o, "artist"); r->md.pos = json_num(o, "pos", 0); r->md.dur = json_num(o, "dur", 0); r->md.at = r->now; }
+-    if ((o = json_get(j, "system"))) { STR(r->sys.code, o, "code"); STR(r->sys.addr, o, "address"); STR(r->sys.peer, o, "peer"); r->sys.wifi = json_bool(o, "wifi", 1); r->volume = CL(json_num(o, "volume", r->volume * 100) / 100, 0, 1); r->brillo = CL(json_num(o, "brillo", r->brillo * 100) / 100, .05, 1); r->sys.fase = (int)CL(json_num(o, "fase", 0), 0, 3); r->sys.voz = json_num(o, "despertar", r->sys.voz) > 0; }
++    if ((o = json_get(j, "system"))) { STR(r->sys.code, o, "code"); STR(r->sys.addr, o, "address"); STR(r->sys.peer, o, "peer"); r->sys.wifi = json_bool(o, "wifi", 1); r->volume = CL(json_num(o, "volume", r->volume * 100) / 100, 0, 1); r->brillo = CL(json_num(o, "brillo", r->brillo * 100) / 100, .05, 1); int nf = (int)CL(json_num(o, "fase", r->sys.fase), 0, 3); if (nf != r->sys.fase) { r->sys.fase = nf; r->base_dirty = 1; } r->sys.voz = json_num(o, "despertar", r->sys.voz) > 0; }
+     if ((o = json_get(j, "reloj"))) rj_datos(r, o);
+     if ((o = json_get(j, "redes"))) wf_datos(r, o);
+     if ((o = json_get(j, "osd"))) r->micro = json_bool(o, "microfono", r->micro);
+@@ -890,7 +947,7 @@
+     r->now = MAX(r->now, ms); float dt = CL((r->now - r->last) / 1000, 0, .05); r->last = r->now; time_t t = (time_t)epoch; localtime_r(&t, &r->tm); r->epoca = epoch; avisos_paso(r, epoch);
+     if (r->down && r->mode == M_PEND && r->now - r->t0 > HOLD_MS) {
+         if (r->press.hold) r->press.hold(r, r->press.arg);
+-        else if (!r->press.w && r->app.to == 0 && r->app.v < .01f && r->ctl.to == 0 && !r->edit && r->dock.to == 0) { set_edit(r, 1); for (int i = 0; i < r->cfg.nel; i++) if (in_el(&r->cfg.el[i], r->sx, r->sy, 8)) { select_el(r, i); r->mode = M_EL; r->offx = r->cfg.el[i].x; r->offy = r->cfg.el[i].y; r->start = 0; } if (r->mode == M_PEND) r->mode = M_DEAD; }
++        else if (!r->press.w && r->app.to == 0 && r->app.v < .01f && r->ctl.to == 0 && !r->edit && r->dock.to == 0) { set_edit(r, 1); for (int i = r->cfg.nel - 1; i >= 0; i--) if (in_el(&r->cfg.el[i], r->sx, r->sy, 8)) { select_el(r, i); r->mode = M_EL; r->offx = r->cfg.el[i].x; r->offy = r->cfg.el[i].y; r->start = 0; break; } if (r->mode == M_PEND) r->mode = M_DEAD; }
+         else if (!r->press.w && r->dock.to > 0 && !r->dockedit && !r->cfg.dock.n) { r->dockedit = 1; r->mode = M_DEAD; }
+     }
+     wf_paso(r);

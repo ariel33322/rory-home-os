@@ -1,0 +1,119 @@
+#!/bin/sh
+# Pila Bluetooth A2DP (receptor de altavoz) para el Echo Show 5 (MT7668).
+# No toca el núcleo: usa /dev/vhci (CONFIG_BT_HCIVHCI ya incluido) y /vendor/lib/modules/mt76x8_bt.ko.
+# Nunca descarga mt76x8_bt.ko (en MT7668 hacerlo corta el Wi-Fi hasta reiniciar).
+. /usr/libexec/rory/comun.sh
+
+BT_MOD=${BT_MODULO:-/vendor/lib/modules/mt76x8_bt.ko}
+LOG=/run/rory/bt.log
+BTD=/usr/lib/bluetooth/bluetoothd
+W=${WIFI_INTERFAZ:-wlan0}
+(umask 077; : >>"$LOG") # lleva direcciones de teléfonos: solo root
+
+para() {
+	killall bluealsa bluetoothd rory-btbridge dbus-daemon 2>/dev/null
+}
+trap 'para; exit 0' TERM INT
+
+# En el emulador o equipos sin adaptador ni /dev/vhci, no hace nada y duerme sin gastar CPU.
+if [ ! -e /dev/vhci ] && [ ! -d /sys/class/bluetooth/hci0 ]; then
+	di "bluetooth: sin /dev/vhci ni hci0; desactivado en este equipo"
+	while :; do sleep 3600 & wait $!; done
+fi
+if [ ! -d /sys/class/bluetooth/hci0 ] && [ ! -e /dev/stpbt ] && [ ! -f "$BT_MOD" ]; then
+	di "bluetooth: falta $BT_MOD; desactivado"
+	while :; do sleep 3600 & wait $!; done
+fi
+
+# Esperar un poco a que el Wi-Fi (mt76x8_wlan) termine su inicialización SDIO compartida.
+n=0; while [ $n -lt 15 ] && [ ! -e "/sys/class/net/$W" ]; do sleep 1 & wait $!; n=$((n + 1)); done
+sleep 2 & wait $!
+
+# Cargar el módulo del fabricante una sola vez.
+if [ ! -d /sys/class/bluetooth/hci0 ] && [ ! -e /dev/stpbt ]; then
+	insmod "$BT_MOD" 2>>/run/rory/bt.log || {
+		di "bluetooth: no cargó $BT_MOD"
+		while :; do sleep 3600 & wait $!; done
+	}
+	n=0; while [ $n -lt 10 ] && [ ! -e /dev/stpbt ]; do sleep 1 & wait $!; [ $n -eq 2 ] && mdev -s; n=$((n + 1)); done
+	[ -e /dev/stpbt ] || {
+		di "bluetooth: el módulo cargó pero no apareció /dev/stpbt"
+		while :; do sleep 3600 & wait $!; done
+	}
+fi
+
+# Persistencia en /data/rory/bt (la raíz es de solo lectura).
+mkdir -p -m 755 /run/dbus
+mkdir -p -m 700 "$D/bt/bluetooth" "$D/bt/bluealsa"
+dbus-uuidgen --ensure=/run/dbus/machine-id 2>/dev/null || true
+mountpoint -q /var/lib/bluetooth || mount --bind "$D/bt/bluetooth" /var/lib/bluetooth
+for d in /var/lib/bluealsa /usr/var/lib/bluealsa; do
+	[ -d "$d" ] && { mountpoint -q "$d" || mount --bind "$D/bt/bluealsa" "$d"; }
+done
+
+pon_clase() {
+	btmgmt --timeout 5 class 4 20 >/dev/null 2>&1
+}
+
+cache_ram() {
+	mac=$(btmgmt --timeout 3 info 2>/dev/null | sed -n 's/.*addr \([0-9A-Fa-f:]*\).*/\1/p' | head -1)
+	[ -n "$mac" ] || return 0
+	mkdir -p -m 700 "/var/lib/bluetooth/$mac/cache"
+	mountpoint -q "/var/lib/bluetooth/$mac/cache" || mount -t tmpfs -o size=4m,mode=700 tmpfs "/var/lib/bluetooth/$mac/cache" 2>/dev/null || true
+}
+
+# Puente /dev/stpbt <-> /dev/vhci (si no hay hci0 nativo).
+if [ ! -d /sys/class/bluetooth/hci0 ]; then
+	(while :; do
+		/usr/sbin/rory-btbridge >>"$LOG" 2>&1
+		sleep 2
+		(sleep 3; btmgmt --timeout 5 pairable off >/dev/null 2>&1; btmgmt --timeout 5 discov off >/dev/null 2>&1; pon_clase; cache_ram) &
+	done) &
+	n=0; while [ $n -lt 20 ] && [ ! -d /sys/class/bluetooth/hci0 ]; do sleep 1 & wait $!; n=$((n + 1)); done
+	[ -d /sys/class/bluetooth/hci0 ] || {
+		di "bluetooth: el puente arrancó pero no apareció hci0"
+		while :; do sleep 3600 & wait $!; done
+	}
+fi
+
+# D-Bus del sistema.
+if ! pidof dbus-daemon >/dev/null; then
+	rm -f /run/dbus/dbus.pid
+	dbus-daemon --system --nofork --nopidfile >>"$LOG" 2>&1 &
+	n=0; while [ $n -lt 10 ] && [ ! -S /run/dbus/system_bus_socket ]; do sleep 0.5; n=$((n + 1)); done
+fi
+
+# BlueZ: solo audio (sin PAN, SAP, HID ni HOG).
+if ! pidof bluetoothd >/dev/null; then
+	"$BTD" -n --noplugin=network,sap,input,hog >>"$LOG" 2>&1 &
+fi
+
+# MT7668 necesita un ciclo de apagado/encendido inicial para responder bien a descubrimientos.
+n=0; while [ $n -lt 10 ] && ! btmgmt --timeout 3 info 2>/dev/null | grep -q "current settings:.*powered"; do sleep 1 & wait $!; n=$((n + 1)); done
+btmgmt --timeout 5 power off >/dev/null 2>&1; sleep 1
+btmgmt --timeout 5 power on >/dev/null 2>&1
+btmgmt --timeout 5 pairable off >/dev/null 2>&1
+btmgmt --timeout 5 discov off >/dev/null 2>&1
+cache_ram
+
+# BlueALSA: solo receptor A2DP (altavoz).
+if ! pidof bluealsa >/dev/null; then
+	bluealsa -p a2dp-sink >>"$LOG" 2>&1 &
+fi
+
+# Clase de altavoz (0x0414 = audio/video, loudspeaker); reintentar mientras bluealsa registra SDP.
+n=0; while [ $n -lt 5 ]; do
+	pon_clase && break
+	sleep 1; n=$((n + 1))
+done
+cls=$(btmgmt --timeout 3 info 2>/dev/null | sed -n 's/.*class \(0x[0-9a-f]*\).*/\1/p' | head -1)
+di "bluetooth: hci0 listo (clase ${cls:-?}), bluetoothd y bluealsa en marcha"
+
+# Supervisión liviana: si bluetoothd o bluealsa mueren, volver a levantarlos.
+while :; do
+	sleep 10 & wait $!
+	[ "$(stat -c %s "$LOG" 2>/dev/null || echo 0)" -gt 262144 ] && : >"$LOG" # está en RAM: que un equipo cercano insistente no la llene
+	pidof dbus-daemon >/dev/null || { rm -f /run/dbus/dbus.pid; dbus-daemon --system --nofork --nopidfile >>"$LOG" 2>&1 & sleep 1; }
+	pidof bluetoothd >/dev/null || { "$BTD" -n --noplugin=network,sap,input,hog >>"$LOG" 2>&1 & sleep 1; }
+	pidof bluealsa >/dev/null || { bluealsa -p a2dp-sink >>"$LOG" 2>&1 & sleep 1; pon_clase; }
+done

@@ -1,0 +1,50 @@
+#!/bin/sh
+# Todo lo que entra, cerrado, menos Rory Home (Studio, avisos y web local) desde la red de casa. Devuelve 0 solo si quedó entero.
+. /usr/libexec/rory/comun.sh
+P=${PUERTO:-32650}; I=iptables-legacy
+set -e
+for c in INPUT FORWARD; do $I -w -P $c DROP; done
+$I -w -F INPUT; $I -w -F OUTPUT
+$I -w -A INPUT -i lo -j ACCEPT
+$I -w -A INPUT -m state --state ESTABLISHED,RELATED -j ACCEPT
+for r in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16; do
+    for p in 80 443; do $I -w -A INPUT -i "${WIFI_INTERFAZ:-wlan0}" -p tcp -s "$r" --dport $p -m state --state NEW -j ACCEPT; done
+done
+for p in 80 443; do $I -w -A OUTPUT -m owner --uid-owner 65534 -p tcp --sport $p -m state --state ESTABLISHED -j ACCEPT; done
+$I -w -A OUTPUT -m owner --uid-owner 65534 -j REJECT
+for r in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16; do $I -w -A INPUT -p tcp -s $r --dport "$P" -m state --state NEW -j ACCEPT; done
+# rory-musica: Spotify Connect, para que el teléfono encuentre el Echo (mDNS) y le pase la sesión; solo desde casa
+for r in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16; do
+    $I -w -A INPUT -i "${WIFI_INTERFAZ:-wlan0}" -p udp -s $r --dport 5353 -j ACCEPT
+    $I -w -A INPUT -i "${WIFI_INTERFAZ:-wlan0}" -p tcp -s $r --dport 32651 -m state --state NEW -j ACCEPT
+done
+$I -w -A INPUT -p udp --sport 67 --dport 68 -j ACCEPT
+$I -w -A INPUT -p icmp --icmp-type echo-request -j ACCEPT
+# La interfaz solo contesta: no puede empezar conexiones hacia fuera
+$I -w -A OUTPUT -m owner --uid-owner 200 -m state --state ESTABLISHED,RELATED -j ACCEPT
+$I -w -A OUTPUT -m owner --uid-owner 200 -j REJECT
+# rory-reloj no usa la red. rory-clima solo puede preguntar nombres al servidor que dio el router (cadena CLIMA, la llena udhcpc)
+# y abrir TLS hacia Internet; nunca hacia equipos de la casa.
+for u in 201 205 101; do $I -w -A OUTPUT -m owner --uid-owner $u -j REJECT; done # ni rory-panel (205): habla con rory-web por un socket local; ni D-Bus (101)
+$I -w -N CLIMA 2>/dev/null || $I -w -F CLIMA
+# rory-voz (203) y rory-nav (207), igual que el clima: nombres al servidor del router y TLS hacia Internet, nunca hacia la casa
+for u in 202 203 207; do
+$I -w -A OUTPUT -m owner --uid-owner $u -j CLIMA
+$I -w -A OUTPUT -m owner --uid-owner $u -m state --state ESTABLISHED,RELATED -j ACCEPT
+for r in 0.0.0.0/8 10.0.0.0/8 100.64.0.0/10 127.0.0.0/8 169.254.0.0/16 172.16.0.0/12 192.168.0.0/16 224.0.0.0/3; do $I -w -A OUTPUT -m owner --uid-owner $u -d $r -j REJECT; done
+$I -w -A OUTPUT -m owner --uid-owner $u -p tcp --dport 443 -j ACCEPT
+$I -w -A OUTPUT -m owner --uid-owner $u -j REJECT
+done
+# rory-musica (206): su propia API en este aparato, mDNS, nombres al servidor del router y Spotify en Internet; nada más de la casa
+$I -w -A OUTPUT -m owner --uid-owner 206 -o lo -d 127.0.0.1 -p tcp --dport 3678 -j ACCEPT
+$I -w -A OUTPUT -m owner --uid-owner 206 -m state --state ESTABLISHED,RELATED -j ACCEPT
+$I -w -A OUTPUT -m owner --uid-owner 206 -d 224.0.0.251 -p udp --dport 5353 -j ACCEPT
+for r in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16; do $I -w -A OUTPUT -m owner --uid-owner 206 -d $r -p udp --sport 5353 -j ACCEPT; done # la respuesta directa que piden algunos teléfonos
+$I -w -A OUTPUT -m owner --uid-owner 206 -j CLIMA
+for r in 0.0.0.0/8 10.0.0.0/8 100.64.0.0/10 127.0.0.0/8 169.254.0.0/16 172.16.0.0/12 192.168.0.0/16 224.0.0.0/3; do $I -w -A OUTPUT -m owner --uid-owner 206 -d $r -j REJECT; done
+for p in 443 80 4070; do $I -w -A OUTPUT -m owner --uid-owner 206 -p tcp --dport $p -j ACCEPT; done
+$I -w -A OUTPUT -m owner --uid-owner 206 -j REJECT
+# rory-tuya (204): solo el puerto de los aparatos Tuya y solo en la red de casa; ni Internet ni nombres
+for r in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16; do $I -w -A OUTPUT -m owner --uid-owner 204 -p tcp -d $r --dport 6668 -j ACCEPT; done
+$I -w -A OUTPUT -m owner --uid-owner 204 -j REJECT
+if [ -e /proc/net/if_inet6 ] && [ -n "$(cat /proc/net/if_inet6)" ]; then for c in INPUT FORWARD OUTPUT; do ip6tables-legacy -w -P $c DROP; done; fi

@@ -1,0 +1,22 @@
+#!/bin/sh
+# rory-ranura estado | confirmar | volver. Mismo formato que slotctl de TECHO5. No instala, no borra y no toca la ranura ajena.
+#
+# Rory no se marca «good»: al comprobar que funciona se le devuelven sus tres intentos. Así, si un día deja de arrancar, al
+# tercer fallo el initramfs vuelve solo a la otra ranura. Sin otra ranura buena, se marca «good» para no acabar sin ninguna.
+. /usr/libexec/rory/comun.sh
+S=/store; YO=$(cat /run/techo5/slot 2>/dev/null); case "$YO" in a) O=b;; b) O=a;; *) echo "no se arrancó desde una ranura" >&2; exit 1;; esac
+[ -e $S/.techo5-store ] || { echo "no hay almacén" >&2; exit 1; }
+e() { cat "$S/slots/$1.state" 2>/dev/null || echo ninguna; }
+pon() { mount -o remount,rw $S && echo "$2" >"$1.tmp" && sync && mv -f "$1.tmp" "$1" && sync; r=$?; mount -o remount,ro $S; return $r; }
+case "$1" in
+estado) echo "en marcha: $YO ($(e $YO)); la otra: $O ($(e $O)); arranca: $(cat $S/active)";;
+confirmar)
+	case "$(e $YO)" in good) [ "$(e $O)" = good ] || exit 0;; trial*) ;; *) exit 1;; esac
+	[ "$(e $O)" = good ] && n="trial 3" || n=good
+	[ "$(e $YO)" = "$n" ] && exit 0
+	pon $S/slots/$YO.state "$n" && di "ranura $YO comprobada: $n";;
+volver)
+	[ "$(e $O)" = good ] && { [ -e "$S/slots/$O/sbin/init" ] || [ -L "$S/slots/$O/sbin/init" ]; } || { echo "la ranura $O no está en buen estado" >&2; exit 1; }
+	pon $S/active $O && di "el próximo arranque usa la ranura $O";;
+*) echo "uso: rory-ranura estado|confirmar|volver" >&2; exit 2;;
+esac

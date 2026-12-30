@@ -1,0 +1,25 @@
+# Secretos y datos personales
+.env*
+*.key
+*.pem
+*.p12
+*.jks
+*.keystore
+*.kdbx
+*.db
+*.sqlite*
+clave.txt
+google-services.json
+local.properties
+acceso/
+respaldos/
+rory-distro/voz/datos/
+rory-distro/sistema/raiz/etc/rory/actualizar.pub
+# Lo que se descarga o se compila
+__pycache__/
+.venv/
+salida/
+cache/
+rory-distro/musica/bin/
+rory-distro/navegador/bin/
+rory-distro/emular/qemu/
