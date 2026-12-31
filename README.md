@@ -2,7 +2,7 @@
 
 Sistema propio para el Echo Show 5 de 2.ª generación (Cronos), con la asistente de voz «Armidel».
 
-Proyecto de **ariel33322**, desarrollado con la colaboración de tres asistentes de IA: **Claude**, **Codex** y **Antigravity**.
+Proyecto de **ariel33322**, desarrollado con la colaboración de tres asistentes de IA: **Claude** (Anthropic), **Codex** (OpenAI) y **Antigravity** (Google).
 
 **Antes de instalar:** [funciones de la 0.3.4, preparación y solución de problemas para personas y asistentes de IA](AGENTS.md).
 **Problemas y soluciones:** [qué falló, por qué, cómo se corrigió y qué puede fallar](docs/PROBLEMAS.md).
